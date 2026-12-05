@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum-safe payment receipts: peer review walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #121826;
+  --paper: #F4F3EE;
+  --card: #FBFAF7;
+  --line: #D8D5CA;
+  --body: #4A5163;
+  --muted: #5F6677;
+  --warn: #B45309;
+  --warn-tint: #FBF1E6;
+  --safe: #047857;
+  --safe-tint: #EAF6F0;
+  --dark-body: #B9C0CE;
+  --dark-muted: #8F97A8;
+  --on-accent: #FFF8EC;
+  --head: 'Space Grotesk', Arial, sans-serif;
+  --text: 'Inter', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+body { font-family: var(--text); color: var(--ink); }
+
+section {
+  counter-increment: page;
+  padding: 104px 128px 150px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.light { background: var(--paper); }
+.dark { background: var(--ink); }
+.amber { background: var(--warn); }
+
+.eyebrow { font-family: var(--mono); font-size: 24px; line-height: 1.2; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.eyebrow.warn { color: var(--warn); }
+.eyebrow.safe { color: var(--safe); }
+.dark .eyebrow { color: var(--dark-muted); }
+.amber .eyebrow { color: var(--on-accent); }
+
+h1 { font-family: var(--head); font-size: 112px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; margin: 20px 0 0; color: var(--paper); }
+h2 { font-family: var(--head); font-size: 60px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; margin: 12px 0 0; color: var(--ink); }
+.dark h2 { color: var(--paper); }
+.amber h2 { color: var(--on-accent); }
+h3 { font-family: var(--head); font-size: 28px; font-weight: 600; line-height: 1.2; margin: 0; color: var(--ink); }
+.dark h3 { color: var(--paper); }
+
+.lead { font-size: 34px; line-height: 1.35; color: var(--body); margin: 20px 0 0; padding-left: 24px; border-left: 4px solid var(--line); }
+.dark .lead { color: var(--dark-body); border-left: 4px solid #2E3850; }
+.amber .lead { color: var(--on-accent); border-left: 4px solid #D9883F; }
+
+.body { display: flex; gap: 48px; margin-top: 36px; align-items: flex-start; animation: rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both; }
+.body.col { flex-direction: column; gap: 40px; align-items: stretch; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.grow { flex: 1; }
+
+.shot { display: block; object-fit: contain; background: #FDFDFB; border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(18, 24, 38, 0.10); }
+.dark .shot { border: 2px solid #2E3850; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
+.shot.night { background: #0A0F0A; border: 2px solid #1F3A28; }
+
+.label { font-family: var(--mono); font-size: 24px; line-height: 1.25; color: var(--muted); margin: 0 0 10px; }
+.label.warn { color: var(--warn); }
+.label.safe { color: var(--safe); }
+.cap { font-size: 24px; line-height: 1.4; color: var(--body); margin: 12px 0 0; }
+
+.points { display: flex; flex-direction: column; gap: 24px; }
+.pt { display: flex; gap: 18px; align-items: flex-start; }
+.pt-n { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 44px; text-align: center; margin: 0; }
+.pt-n.warn { background: var(--warn); color: var(--on-accent); }
+.pt-n.safe { background: var(--safe); color: var(--on-accent); }
+.pt-t { font-size: 28px; line-height: 1.35; color: var(--ink); margin: 0; flex: 1; }
+
+.note { background: #E9E7DF; border-radius: 12px; padding: 20px 24px; }
+.note-t { font-size: 24px; line-height: 1.4; color: var(--body); margin: 0; }
+
+.foot { position: absolute; left: 128px; bottom: 56px; width: 1664px; display: flex; justify-content: space-between; }
+.foot-l { font-family: var(--mono); font-size: 24px; color: var(--muted); margin: 0; }
+.foot-r { font-family: var(--mono); font-size: 24px; color: var(--muted); margin: 0; }
+.foot-r::before { content: counter(page) " "; }
+.dark .foot-l { color: var(--dark-muted); }
+.dark .foot-r { color: var(--dark-muted); }
+.amber .foot-l { color: var(--on-accent); }
+.amber .foot-r { color: var(--on-accent); }
+
+.cover-row { display: flex; gap: 64px; align-items: flex-start; margin-top: 40px; animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both; }
+.cover-text { flex: 1; display: flex; flex-direction: column; gap: 36px; }
+.chips { display: flex; gap: 16px; flex-wrap: wrap; }
+.chip { font-family: var(--mono); font-size: 24px; line-height: 1.2; padding: 12px 20px; border-radius: 999px; background: #2A3346; color: var(--paper); margin: 0; }
+.chip.warn { background: var(--warn); color: var(--on-accent); }
+.chip.safe { background: var(--safe); color: var(--on-accent); }
+
+.flow { display: flex; align-items: center; gap: 16px; }
+.card { flex: 1; align-self: stretch; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 10px; }
+.card-k { font-family: var(--mono); font-size: 24px; line-height: 1.2; color: var(--muted); margin: 0; }
+.card-k.warn { color: var(--warn); }
+.card-k.safe { color: var(--safe); }
+.card-t { font-size: 24px; line-height: 1.4; color: var(--body); margin: 0; }
+.arrow { flex: none; align-self: center; width: 48px; height: 24px; background: var(--muted); }
+.threat { background: var(--warn-tint); border: 2px solid var(--warn); border-radius: 14px; padding: 24px 32px 28px; display: flex; flex-direction: column; gap: 10px; }
+.threat-t { font-size: 28px; line-height: 1.4; color: var(--ink); margin: 0; }
+
+.screen { width: 522px; display: flex; flex-direction: column; }
+.screen .card-k { margin-top: 20px; }
+.screen h3 { margin-top: 8px; }
+
+.code { background: var(--ink); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; }
+.kv { display: flex; gap: 16px; }
+.kv-k { flex: none; width: 150px; font-family: var(--mono); font-size: 24px; line-height: 1.4; color: var(--dark-muted); margin: 0; }
+.kv-v { font-family: var(--mono); font-size: 24px; line-height: 1.4; color: #E6E9EF; margin: 0; }
+.kv-v.warn { color: #F3A65A; }
+.kv-v.safe { color: #5FD3A2; }
+.row { display: flex; gap: 48px; align-items: flex-start; }
+
+.big-b { flex: 1; }
+.big { font-family: var(--head); font-size: 112px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; color: var(--on-accent); margin: 0; }
+.big-l { font-size: 28px; line-height: 1.35; color: var(--on-accent); margin: 8px 0 0; }
+.tray { background: var(--card); border-radius: 16px; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px; }
+.tray-t { font-size: 24px; line-height: 1.4; color: var(--ink); margin: 0; }
+
+.points.across { flex-direction: row; gap: 40px; }
+.points.across .pt { flex: 1; }
+.tbl { font-family: var(--text); font-size: 28px; color: var(--ink); width: 100%; }
+.tbl-note { font-size: 24px; line-height: 1.4; color: var(--body); margin: 0; }
+
+.list { font-size: 28px; line-height: 1.35; color: var(--dark-body); margin: 16px 0 0; padding-left: 36px; }
+.list li { margin: 0 0 14px; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+
+* { margin: 0; }
+html, body { height: 100%; }
+body { background: #0B0F18; overflow: hidden; }
+p, li, h1, h2, h3, td, th { overflow-wrap: break-word; }
+aside { display: none; }
+.deck > section { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; transform: translate(-50%, -50%) scale(var(--s, 0.5)); }
+.deck > section:not(.active) { display: none; }
+.foot-r::before { content: none; }
+svg.arrow { background: none; flex: none; align-self: center; }
+table.tbl { border-collapse: collapse; }
+.tbl th, .tbl td { padding: 0.35em 0.6em; text-align: left; border-bottom: 2px solid #D8D5CA; vertical-align: top; }
+.tbl th { font-weight: 600; }
+.nav { position: fixed; right: 12px; top: 12px; display: flex; gap: 8px; align-items: center; font: 14px/1 'Inter', Arial, sans-serif; color: #B9C0CE; z-index: 10; opacity: 0.35; transition: opacity 150ms; }
+.nav:hover, .nav:focus-within { opacity: 1; }
+.nav span { background: #2A3346; border-radius: 6px; padding: 8px 10px; }
+.nav button { font: inherit; color: #F4F3EE; background: #2A3346; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+.nav button:focus-visible { outline: 2px solid #5FD3A2; outline-offset: 2px; }
+.notes { position: fixed; left: 16px; right: 16px; bottom: 56px; max-width: 900px; margin: 0 auto; padding: 16px 20px; background: #F4F3EE; color: #121826; border-radius: 10px; font: 16px/1.5 'Inter', Arial, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.4); z-index: 10; }
+.notes[hidden] { display: none; }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  body { background: none; overflow: visible; }
+  .deck > section, .deck > section:not(.active) { display: flex; position: relative; left: 0; top: 0; transform: none; break-after: page; }
+  .nav, .notes { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">Peer review walkthrough · fintech hackathon, Milan</p>
+<h1>Quantum-safe<br>payment receipts</h1>
+<div class="cover-row">
+<div class="cover-text">
+<p class="lead">A shop ships when the bank sends a signed “payment succeeded” receipt. This deck shows a real payment, a forged one, and how a live switch to post-quantum signing stops the forgery.</p>
+<div class="chips">
+<p class="chip">1 · Valid payment</p>
+<p class="chip warn">2 · Forged payment</p>
+<p class="chip safe">3 · Post-quantum fix</p>
+</div>
+</div>
+<img class="shot" src="screenshots/a-shop.webp" alt="The brainrot.store shop: a grid of Tung Tung Tung Sahur figures, with Attacker and Cart buttons in the header" style="width:640px;height:400px">
+</div>
+<aside>Every screenshot in this deck comes from one recorded run of the app (mock bank, 5 December 2026): a valid purchase, a forged receipt while the bank signs with RSA, the switch to hybrid, a post-quantum purchase, and the same forgery failing. Each slide opens with a one-paragraph description so it can be read without a presenter.</aside>
+</section>
+<section id="trust-model" class="light" data-transition="fade">
+<p class="eyebrow">Setup</p>
+<h2>How a shop decides a payment is real</h2>
+<p class="lead">The merchant never sees money move. It ships because the bank sends a signed receipt that checks out against the key the bank publishes.</p>
+<div class="body col">
+<div class="flow">
+<div class="card"><p class="card-k">1 · Customer</p><h3>Giulia pays at checkout</h3><p class="card-t">The shop asks her bank, Dystopia Bank, to pay the order.</p></div>
+<svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M0 8h28V0l20 12-20 12v-8H0z" fill="#5F6677"/></svg>
+<div class="card"><p class="card-k">2 · Bank</p><h3>Moves the money, signs a receipt</h3><p class="card-t">“ORD-1001 paid, €49.90”, signed with the bank’s private key.</p></div>
+<svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M0 8h28V0l20 12-20 12v-8H0z" fill="#5F6677"/></svg>
+<div class="card"><p class="card-k">3 · Merchant</p><h3>Verifies the signature</h3><p class="card-t">With the public key the bank publishes at /.well-known/jwks.json.</p></div>
+<svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M0 8h28V0l20 12-20 12v-8H0z" fill="#5F6677"/></svg>
+<div class="card"><p class="card-k">4 · Merchant</p><h3>Ships the order</h3><p class="card-t">On the strength of the receipt, before any ledger check.</p></div>
+</div>
+<div class="threat">
+<p class="card-k warn">The weak point</p>
+<p class="threat-t">Anyone who can compute the bank’s private key can sign receipts the bank never issued. For RSA, a large quantum computer running Shor’s algorithm could do that from the public key alone, and the merchant would ship goods nobody paid for.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">2 / 17</p></div>
+<aside>The receipt is a JWT: header, claims (order, amount, status, expiry) and a signature. The merchant trusts whatever keys the bank lists in its JWKS, which is why a change at the bank reaches every merchant without a merchant redeploy.</aside>
+</section>
+<section id="screens" class="light" data-transition="fade">
+<p class="eyebrow">Setup</p>
+<h2>Three screens, one payment</h2>
+<p class="lead">Each screen is one party in the same payment. Open them side by side to watch one action ripple through all three.</p>
+<div class="body">
+<div class="screen">
+<img class="shot" src="screenshots/a-shop.webp" alt="Shop screen: product grid of Sahur figures with Attacker and Cart buttons" style="width:522px;height:326px">
+<p class="card-k">#/shop · customer</p>
+<h3>brainrot.store</h3>
+<p class="cap">Giulia buys Sahur figures here. The Attacker button opens the attacker’s console.</p>
+</div>
+<div class="screen">
+<img class="shot" src="screenshots/a-merchant.webp" alt="Merchant dashboard before any order: zero shipped, zero rejected, no receipts yet" style="width:522px;height:326px">
+<p class="card-k">#/merchant · the shop’s back office</p>
+<h3>Merchant dashboard</h3>
+<p class="cap">Each incoming receipt, the checks it passed, and whether the money really arrived.</p>
+</div>
+<div class="screen">
+<img class="shot" src="screenshots/a-bank.webp" alt="Bank console in classical mode: signing RS256, Giulia’s balance €2,450.00, paid to brainrot.store €0.00" style="width:522px;height:326px">
+<p class="card-k">#/bank · Dystopia Bank</p>
+<h3>Signing policy</h3>
+<p class="cap">Which algorithm signs receipts and which keys merchants trust. Switches live.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">3 / 17</p></div>
+<aside>Starting state for the run: bank in classical mode (signs RS256), Giulia has €2,450.00, the merchant has received nothing.</aside>
+</section>
+<section id="valid-buy" class="light" data-transition="fade">
+<p class="eyebrow">1 · Valid payment</p>
+<h2>Giulia buys a €49.90 figure</h2>
+<p class="lead">Giulia adds a Tung Tung Tung Sahur figure to her cart and pays €49.90 with a sandbox card. No real money moves.</p>
+<div class="body">
+<img class="shot" src="screenshots/b-product.webp" alt="Product card: Tung Tung Tung Sahur, articulated figure, €49.90" style="width:280px;height:520px">
+<svg class="arrow" viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M0 8h28V0l20 12-20 12v-8H0z" fill="#5F6677"/></svg>
+<img class="shot" src="screenshots/b-checkout.webp" alt="Checkout dialog: order summary, sandbox card 4242 4242 4242 4242 and a Pay €49.90 button" style="width:463px;height:520px">
+<div class="points grow">
+<div class="pt"><p class="pt-n">1</p><p class="pt-t">She picks the €49.90 Tung Tung Tung Sahur figure and checks out.</p></div>
+<div class="pt"><p class="pt-n">2</p><p class="pt-t">The card is a sandbox card (4242 4242 4242 4242). No real money moves.</p></div>
+<div class="pt"><p class="pt-n">3</p><p class="pt-t">Under €100, so the bank needs no one-time code. Larger orders get an OTP step.</p></div>
+<div class="pt"><p class="pt-n">4</p><p class="pt-t">Pay sends the order to the bank, which moves the money.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">4 / 17</p></div>
+<aside>The OTP threshold (€100) comes from the mock bank’s challenge threshold, mirroring the OBP sandbox’s SANDBOX_TAN challenge.</aside>
+</section>
+<section id="valid-receipt" class="light" data-transition="fade">
+<p class="eyebrow">1 · Valid payment</p>
+<h2>The bank signs, the shop checks</h2>
+<p class="lead">The bank moves the money and signs a receipt with its RSA key. The shop checks the signature and 10 other things before it ships.</p>
+<div class="body">
+<div class="stack" style="width:480px">
+<img class="shot" src="screenshots/b-confirmed.webp" alt="Order ORD-1001 confirmed. Receipt signed with RS256, marked quantum-vulnerable" style="width:480px;height:334px">
+<p class="cap">Order ORD-1001 confirmed. The receipt badge reads RS256, quantum-vulnerable.</p>
+</div>
+<div style="width:560px">
+<p class="label">The receipt, decoded</p>
+<div class="code">
+<div class="kv"><p class="kv-k">alg</p><p class="kv-v warn">RS256</p></div>
+<div class="kv"><p class="kv-k">kid</p><p class="kv-v">rsa80--wrHPWjs82</p></div>
+<div class="kv"><p class="kv-k">iss</p><p class="kv-v">dystopia-bank</p></div>
+<div class="kv"><p class="kv-k">aud</p><p class="kv-v">brainrot.store</p></div>
+<div class="kv"><p class="kv-k">order_id</p><p class="kv-v">ORD-1001</p></div>
+<div class="kv"><p class="kv-k">amount</p><p class="kv-v">49.90 EUR</p></div>
+<div class="kv"><p class="kv-k">status</p><p class="kv-v">succeeded</p></div>
+<div class="kv"><p class="kv-k">approved</p><p class="kv-v">auto (no OTP)</p></div>
+<div class="kv"><p class="kv-k">exp</p><p class="kv-v">issued + 300 s</p></div>
+<div class="kv"><p class="kv-k">signature</p><p class="kv-v">10 B (toy RSA key)</p></div>
+</div>
+</div>
+<div style="width:482px">
+<p class="label">The shop’s 11 checks</p>
+<img class="shot" src="screenshots/b-shop-checks.webp" alt="Eleven green checks: token parses, algorithm published by the bank, key id trusted, signature valid, issuer and audience, not expired, payment succeeded, order exists, amount matches the order, order not already paid, not a replay" style="width:482px;height:500px">
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">5 / 17</p></div>
+<aside>The decoded values are from the real receipt of this run. The signature is only 10 bytes because the demo RSA key has an 80-bit modulus; a real RSA-2048 signature is 256 bytes.</aside>
+</section>
+<section id="valid-merchant" class="light" data-transition="fade">
+<p class="eyebrow">1 · Valid payment</p>
+<h2>Merchant: receipt valid, money arrived</h2>
+<p class="lead">The merchant dashboard shows a valid receipt. Reconciling with the bank’s ledger confirms the €49.90 really arrived.</p>
+<div class="body">
+<div class="stack" style="width:1100px">
+<div>
+<p class="label">Verdict for ORD-1001</p>
+<img class="shot" src="screenshots/b-merchant-verdict.webp" alt="Green verdict: VALID receipt, payment confirmed, ship it. Bank reconciliation: €49.90 received" style="width:1100px;height:149px">
+</div>
+<div>
+<p class="label">Orders, after “Reconcile with the bank ledger”</p>
+<img class="shot" src="screenshots/b-merchant-orders.webp" alt="Orders table: ORD-1001, Tung Tung Tung Sahur, €49.90, shipped, RS256 receipt, money received" style="width:1100px;height:154px">
+</div>
+</div>
+<div class="points grow">
+<div class="pt"><p class="pt-n">1</p><p class="pt-t">All 11 checks pass, so the order ships.</p></div>
+<div class="pt"><p class="pt-n">2</p><p class="pt-t">Reconcile asks the bank’s ledger, which answers “€49.90 received”.</p></div>
+<div class="pt"><p class="pt-n">3</p><p class="pt-t">ORD-1001: shipped, money received. This is what normal looks like.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">6 / 17</p></div>
+<aside>Reconciliation is a separate, later step: the merchant ships on the receipt, then asks the bank whether payment id 0856b037… really moved €49.90 to its account.</aside>
+</section>
+<section id="valid-bank" class="light" data-transition="fade">
+<p class="eyebrow">1 · Valid payment</p>
+<h2>Bank: money moved, one receipt on record</h2>
+<p class="lead">At the bank, €49.90 left Giulia’s account and one receipt was issued, signed with RS256. Every shipped order so far has money behind it.</p>
+<div class="body col">
+<div class="row">
+<div style="width:520px">
+<img class="shot" src="screenshots/b-bank-kpis.webp" alt="Bank figures: Giulia’s balance €2,400.10, paid to brainrot.store €49.90" style="width:520px;height:109px">
+<p class="cap">Giulia: €2,450.00 → €2,400.10. Paid to brainrot.store: €49.90.</p>
+</div>
+<div style="width:1000px">
+<img class="shot" src="screenshots/b-bank-receipts.webp" alt="Receipts issued: ORD-1001, €49.90, RS256, 10 B signature" style="width:1000px;height:177px">
+<p class="cap">One receipt, ORD-1001, signed with RS256.</p>
+</div>
+</div>
+<div style="width:1300px">
+<img class="shot" src="screenshots/b-bank-audit.webp" alt="Audit log: payment completed for ORD-1001, then receipt issued with RS256" style="width:1300px;height:201px">
+<p class="cap">Audit log: payment completed, then receipt issued.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">7 / 17</p></div>
+<aside>Keep these two numbers in mind: Giulia €2,400.10, paid to brainrot.store €49.90. They do not move during the attack on the next slides.</aside>
+</section>
+<section id="attack-key" class="light" data-transition="fade">
+<p class="eyebrow warn">2 · Attack, classical RSA</p>
+<h2>The attacker recovers the bank’s key</h2>
+<p class="lead">The attacker never touches the bank. It takes the bank’s public key and computes the private one, which a large quantum computer could do for RSA.</p>
+<div class="body">
+<img class="shot night" src="screenshots/c-attacker-log.webp" alt="Attacker console log: harvested RSA public key, factored n in 1159 ms into p and q, recovered d, placed order ORD-1002 for the €189 plush, forged a payment-succeeded receipt; merchant accepted the forgery and shipped, money moved €0.00" style="width:646px;height:540px">
+<div class="stack grow" style="gap:28px">
+<div class="points">
+<div class="pt"><p class="pt-n warn">1</p><p class="pt-t">Reads the bank’s public key from /.well-known/jwks.json, where every merchant fetches it.</p></div>
+<div class="pt"><p class="pt-n warn">2</p><p class="pt-t">Factors the RSA modulus n into p × q in about a second and recovers the private exponent d.</p></div>
+<div class="pt"><p class="pt-n warn">3</p><p class="pt-t">Places an order for the €189 giant plush and never pays.</p></div>
+<div class="pt"><p class="pt-n warn">4</p><p class="pt-t">Signs a “payment succeeded” receipt with the recovered key and posts it to the merchant’s webhook.</p></div>
+</div>
+<div class="note"><p class="note-t">Simulation: the demo key is a toy 80-bit RSA modulus, so a laptop can factor it live. It stands in for RSA-2048 against a future quantum computer running Shor’s algorithm. Real RSA-2048 is not breakable today.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">8 / 17</p></div>
+<aside>The factoring runs in the browser with Pollard’s rho. Everything after that is ordinary JWT signing: with d in hand, the attacker’s receipt is indistinguishable from one the bank signed.</aside>
+</section>
+<section id="attack-merchant" class="light" data-transition="fade">
+<p class="eyebrow warn">2 · Attack, classical RSA</p>
+<h2>Merchant: the forgery passes, goods ship</h2>
+<p class="lead">The merchant accepts the forged receipt and ships the €189 plush. Only a later check against the bank’s ledger shows no money ever arrived.</p>
+<div class="body">
+<div class="stack" style="width:1100px">
+<img class="shot" src="screenshots/c-merchant-stats.webp" alt="Merchant counters: orders shipped 2, receipts rejected 0, defrauded (shipped, unpaid) 1, revenue per signed receipts €238.90" style="width:1100px;height:79px">
+<img class="shot" src="screenshots/c-merchant-verdict.webp" alt="Amber verdict for ORD-1002: VALID SIGNATURE, BUT NO MONEY: you were defrauded. All checks passed. Bank reconciliation: the bank has no such payment, no money was ever sent" style="width:1100px;height:176px">
+<img class="shot" src="screenshots/c-merchant-orders.webp" alt="Orders table: ORD-1002 Sahur giant plush €189.00 shipped, RS256 receipt, NO MONEY: fraud. ORD-1001 €49.90 shipped, money received" style="width:1100px;height:194px">
+</div>
+<div class="points grow">
+<div class="pt"><p class="pt-n warn">1</p><p class="pt-t">All 11 checks pass. The signature is valid: it was made with the bank’s own key.</p></div>
+<div class="pt"><p class="pt-n warn">2</p><p class="pt-t">ORD-1002 ships before anyone asks the bank.</p></div>
+<div class="pt"><p class="pt-n warn">3</p><p class="pt-t">Only reconciliation exposes it: the bank has no such payment.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">9 / 17</p></div>
+<aside>The dashboard can only say “defrauded” after the fact. In a real shop the parcel is already on its way.</aside>
+</section>
+<section id="attack-gap" class="amber" data-transition="fade">
+<p class="eyebrow">2 · Attack, classical RSA</p>
+<h2>€189.00 shipped, €0.00 received</h2>
+<p class="lead">The merchant counted €238.90 of revenue from signed receipts. The bank paid it €49.90. The difference is one forged receipt.</p>
+<div class="body col">
+<div class="row">
+<div class="big-b"><p class="big">€238.90</p><p class="big-l">Revenue the merchant counted from signed receipts</p></div>
+<div class="big-b"><p class="big">€49.90</p><p class="big-l">Money the bank actually paid the merchant</p></div>
+<div class="big-b"><p class="big">€189.00</p><p class="big-l">Lost: goods shipped on a forged receipt</p></div>
+</div>
+<div class="tray">
+<div class="row" style="align-items:center">
+<img class="shot" src="screenshots/c-bank-kpis.webp" alt="Bank figures after the attack: Giulia’s balance €2,400.10, paid to brainrot.store €49.90" style="width:440px;height:92px">
+<img class="shot" src="screenshots/c-bank-receipts.webp" alt="Receipts issued after the attack: still only ORD-1001, RS256" style="width:700px;height:124px">
+</div>
+<p class="tray-t">Bank console after the attack: unchanged. Giulia still has €2,400.10, and the only receipt the bank ever issued is ORD-1001.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">10 / 17</p></div>
+<aside>This is the cost of a forgeable signature: the merchant’s books and the bank’s ledger disagree by exactly the forged amount.</aside>
+</section>
+<section id="fix-switch" class="light" data-transition="fade">
+<p class="eyebrow safe">3 · Fix, hybrid post-quantum</p>
+<h2>The fix: the bank switches to hybrid</h2>
+<p class="lead">One click on the bank console, no restart. Merchants read the change from the keys the bank publishes, so no merchant code changes.</p>
+<div class="body col">
+<div class="row">
+<img class="shot" src="screenshots/d-bank-track.webp" alt="Migration mode set to Hybrid: now signing with ML-DSA-65, quantum-safe; merchants trust RS256 and ML-DSA-65; RS256 only for 1 pre-switch receipt" style="width:1060px;height:275px">
+<img class="shot" src="screenshots/d-bank-keys.webp" alt="Published keys: RS256 and ML-DSA-65. Pre-switch RSA receipts: 1 receipt fingerprint, signed with ML-DSA-65, at /api/bank/legacy-receipts" style="width:520px;height:293px">
+</div>
+<div class="points across">
+<div class="pt"><p class="pt-n safe">1</p><p class="pt-t">New receipts are signed with ML-DSA-65 (NIST FIPS 204), a post-quantum signature.</p></div>
+<div class="pt"><p class="pt-n safe">2</p><p class="pt-t">The bank lists the fingerprint of every RSA receipt issued before the switch, and signs that list with ML-DSA-65.</p></div>
+<div class="pt"><p class="pt-n safe">3</p><p class="pt-t">Merchants accept an RSA receipt only if it is on that list. A forgery can’t be: the bank never issued it.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">11 / 17</p></div>
+<aside>Why not just accept RSA or ML-DSA? Then an attacker would simply keep forging RSA receipts (a downgrade). Why not drop RSA entirely? Then every genuine receipt issued before the switch would fail. The signed list of pre-switch receipts avoids both.</aside>
+</section>
+<section id="fix-payment" class="light" data-transition="fade">
+<p class="eyebrow safe">3 · Fix, hybrid post-quantum</p>
+<h2>Real payments keep working</h2>
+<p class="lead">After the switch, Giulia buys the €74.90 gym edition. Same checkout, same checks; the receipt is now signed with ML-DSA-65.</p>
+<div class="body">
+<div style="width:600px">
+<img class="shot" src="screenshots/e-confirmed.webp" alt="Order ORD-1003 confirmed. Receipt signed with ML-DSA-65, marked quantum-safe" style="width:600px;height:420px">
+<p class="cap">ORD-1003 confirmed. The badge now reads ML-DSA-65, quantum-safe.</p>
+</div>
+<div class="stack grow" style="gap:24px">
+<img class="shot" src="screenshots/h-bank-receipts.webp" alt="Receipts issued: ORD-1003 €74.90 signed ML-DSA-65 with a 3.2 KB signature; ORD-1001 €49.90 signed RS256 with a 10 B signature" style="width:1008px;height:240px">
+<table class="tbl">
+<tr><th style="width:38%">Signature</th><th style="width:20%">Signature size</th><th style="width:18%">Public key</th><th style="width:24%">Quantum-safe</th></tr>
+<tr><td>RS256, toy 80-bit key</td><td>10 B</td><td>10 B</td><td style="color:#B45309">No</td></tr>
+<tr><td>ML-DSA-65</td><td>3,309 B</td><td>1.9 KB</td><td style="color:#047857">Yes</td></tr>
+</table>
+<p class="tbl-note">A real RSA-2048 signature is 256 B. Post-quantum signatures cost bytes, not trust.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">12 / 17</p></div>
+<aside>The merchant ran the same 11 checks on the ML-DSA-65 receipt and accepted it. The bank console also offers ML-DSA-44, ML-DSA-87 and SLH-DSA-SHA2-128f, swappable live.</aside>
+</section>
+<section id="fix-attack" class="light" data-transition="fade">
+<p class="eyebrow safe">3 · Fix, hybrid post-quantum</p>
+<h2>The same attack, now rejected</h2>
+<p class="lead">The attacker tries again on the €189 plush. The RSA key still falls and the forged signature is still valid, yet the merchant refuses it.</p>
+<div class="body">
+<img class="shot night" src="screenshots/f-attacker-log.webp" alt="Attacker console log: bank publishes RS256 and ML-DSA-65 keys; RSA key harvested and factored; order ORD-1004 placed; receipt forged; merchant REJECTED the forgery: not on the bank’s ML-DSA-65-signed list of pre-switch RS256 receipts" style="width:600px;height:540px">
+<img class="shot night" src="screenshots/f-attacker-verdict.webp" alt="Verdict: fraud blocked by the merchant. Signature valid is green; Issued before RSA was frozen is red" style="width:427px;height:540px">
+<div class="points grow">
+<div class="pt"><p class="pt-n safe">1</p><p class="pt-t">Same steps: key harvested, n factored, receipt forged.</p></div>
+<div class="pt"><p class="pt-n safe">2</p><p class="pt-t">The forged RSA signature still verifies. RSA itself is still broken.</p></div>
+<div class="pt"><p class="pt-n safe">3</p><p class="pt-t">One new check fails: the receipt is not on the bank’s ML-DSA-65-signed list.</p></div>
+<div class="pt"><p class="pt-n safe">4</p><p class="pt-t">Rejected before anything ships.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">13 / 17</p></div>
+<aside>To get onto the list the attacker would have to forge an ML-DSA-65 signature, which has no known quantum attack.</aside>
+</section>
+<section id="fix-merchant" class="light" data-transition="fade">
+<p class="eyebrow safe">3 · Fix, hybrid post-quantum</p>
+<h2>Merchant: blocked before shipping</h2>
+<p class="lead">The merchant dashboard logs an INVALID receipt. Every check passes except one: the receipt is not on the bank’s list of pre-switch receipts.</p>
+<div class="body">
+<img class="shot" src="screenshots/f-merchant-checks.webp" alt="Merchant checks for ORD-1004: all green except Issued before RSA was frozen, which is red: not on the bank’s ML-DSA-65-signed list of pre-switch RS256 receipts, the bank never issued it" style="width:760px;height:499px">
+<div class="stack grow" style="gap:24px">
+<img class="shot" src="screenshots/f-merchant-verdict.webp" alt="Red verdict: INVALID receipt, fraud attempt blocked, ORD-1004" style="width:848px;height:115px">
+<img class="shot" src="screenshots/f-merchant-stats.webp" alt="Merchant counters: orders shipped 3, receipts rejected 1, defrauded 1, revenue per signed receipts €313.80" style="width:848px;height:61px">
+<div class="points" style="margin-top:8px">
+<div class="pt"><p class="pt-n safe">1</p><p class="pt-t">INVALID receipt: fraud attempt blocked. ORD-1004 is never shipped.</p></div>
+<div class="pt"><p class="pt-n safe">2</p><p class="pt-t">Counters: 3 orders shipped (two genuine, one from the earlier forgery), 1 receipt rejected.</p></div>
+</div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">14 / 17</p></div>
+<aside>The “defrauded: 1” counter is the classical-mode forgery from earlier (ORD-1002). Nothing new was lost after the switch.</aside>
+</section>
+<section id="fix-recheck" class="light" data-transition="fade">
+<p class="eyebrow safe">3 · Fix, hybrid post-quantum</p>
+<h2>Re-check: old receipts hold, forgeries fail</h2>
+<p class="lead">The merchant re-verifies every stored receipt with the keys the bank publishes today. Genuine receipts still pass; both forgeries fail.</p>
+<div class="body">
+<img class="shot" src="screenshots/g-merchant-list.webp" alt="Incoming receipts after re-check: ORD-1004 not valid now, ORD-1003 still valid (ML-DSA-65), ORD-1002 not valid now, ORD-1001 still valid (RS256)" style="width:343px;height:560px">
+<div class="stack" style="width:700px">
+<div>
+<p class="label safe">ORD-1001 · genuine, pre-switch RSA</p>
+<img class="shot" src="screenshots/g-recheck-genuine.webp" alt="Re-checked: still authentic with today’s bank keys. All four checks green, including Issued before RSA was frozen: on the bank’s list" style="width:680px;height:225px">
+</div>
+<div>
+<p class="label warn">ORD-1002 · forged in classical mode</p>
+<img class="shot" src="screenshots/g-recheck-forgery.webp" alt="Re-checked: not authentic with today’s bank keys. Signature valid is green, but Issued before RSA was frozen is red: the bank never issued it" style="width:680px;height:225px">
+</div>
+</div>
+<div class="points grow">
+<div class="pt"><p class="pt-n safe">1</p><p class="pt-t">Genuine receipts, RSA or ML-DSA-65: still valid. Customers lose nothing.</p></div>
+<div class="pt"><p class="pt-n safe">2</p><p class="pt-t">Both forgeries: not valid now, including ORD-1002, which slipped through in classical mode.</p></div>
+<div class="pt"><p class="pt-n safe">3</p><p class="pt-t">The merchant can now flag the €189 loss on ORD-1002.</p></div>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">15 / 17</p></div>
+<aside>This is the point of the hybrid mode: a post-quantum-signed list lets old RSA receipts stay trustworthy after RSA itself stops being trustworthy.</aside>
+</section>
+<section id="ledger" class="light" data-transition="fade">
+<p class="eyebrow">Summary</p>
+<h2>Where the money ended up</h2>
+<p class="lead">Four orders across two modes. In classical mode one forged receipt cost €189; in hybrid mode the same forgery was refused.</p>
+<div class="body col">
+<table class="tbl">
+<tr><th style="width:12%">Order</th><th style="width:35%">What happened</th><th style="width:17%">Signed with</th><th style="width:14%">Merchant</th><th style="width:22%">Money at the bank</th></tr>
+<tr><td>ORD-1001</td><td>Giulia buys a figure, classical mode</td><td>RS256</td><td>Shipped</td><td style="color:#047857">€49.90 received</td></tr>
+<tr><td>ORD-1002</td><td>Forged receipt, classical mode</td><td>RS256, forged</td><td>Shipped</td><td style="color:#B45309">None: €189.00 lost</td></tr>
+<tr><td>ORD-1003</td><td>Giulia buys after the switch, hybrid</td><td>ML-DSA-65</td><td>Shipped</td><td style="color:#047857">€74.90 received</td></tr>
+<tr><td>ORD-1004</td><td>Forged receipt, hybrid mode</td><td>RS256, forged</td><td>Rejected</td><td style="color:#047857">None, nothing shipped</td></tr>
+</table>
+<div class="row" style="align-items:center">
+<img class="shot" src="screenshots/h-bank-kpis.webp" alt="Final bank figures: Giulia’s balance €2,325.20, paid to brainrot.store €124.80" style="width:480px;height:100px">
+<p class="pt-t">€2,450.00 − €49.90 − €74.90 = €2,325.20. Only the two genuine payments moved money; the merchant was paid €124.80.</p>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">16 / 17</p></div>
+<aside>Merchant revenue per signed receipts ends at €313.80; the bank paid €124.80. The €189.00 difference is the one forgery from classical mode, and re-checking now flags it.</aside>
+</section>
+<section id="reviewer-notes" class="dark">
+<p class="eyebrow">Summary</p>
+<h2>Notes for the reviewer</h2>
+<p class="lead">What the demo simulates, and how to run it yourself.</p>
+<div class="body">
+<div style="width:900px">
+<h3>What is simulated</h3>
+<ul class="list">
+<li>The RSA key is a toy 80-bit modulus so the browser can factor it live. It stands in for RSA-2048 against a quantum computer running Shor’s algorithm; real RSA-2048 is not broken today.</li>
+<li>ML-DSA and SLH-DSA come from @noble/post-quantum, which is unaudited: proof of concept only.</li>
+<li>These screenshots come from the local mock bank; the OBP sandbox is the other payments backend.</li>
+<li>A post-quantum-only mode exists in the backend but is hidden: it would also reject genuine pre-switch RSA receipts.</li>
+</ul>
+</div>
+<div class="grow">
+<h3>Run it yourself</h3>
+<ol class="list">
+<li>npm run setup, then npm run dev:mock</li>
+<li>Open #/shop, #/merchant and #/bank on localhost:5173, side by side</li>
+<li>Shop › Attacker runs the forgery; Bank › Hybrid switches modes</li>
+<li>Merchant › Reconcile and Re-check show the consequences</li>
+<li>Bank › Reset demo clears receipts and policy; npm run db:reset also resets balances</li>
+</ol>
+</div>
+</div>
+<div class="foot"><p class="foot-l">Quantum-safe payment receipts · peer review</p><p class="foot-r">17 / 17</p></div>
+<aside>Receipts are signed, not encrypted: the quantum threat shown here is to authenticity, not confidentiality.</aside>
+</section>
+</main>
+<div class="notes" id="notes" hidden></div>
+<nav class="nav" aria-label="Slide navigation">
+<button id="toggle-notes" type="button">Notes (N)</button>
+<button id="prev" type="button" aria-label="Previous slide">←</button>
+<span id="counter" aria-live="polite"></span>
+<button id="next" type="button" aria-label="Next slide">→</button>
+</nav>
+<script>
+const slides = [...document.querySelectorAll('.deck > section')];
+const counter = document.getElementById('counter');
+const notes = document.getElementById('notes');
+let current = 0;
+const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080));
+const show = (i) => {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle('active', k === current));
+  counter.textContent = (current + 1) + ' / ' + slides.length;
+  const aside = slides[current].querySelector('aside');
+  notes.textContent = aside ? aside.textContent : 'No notes for this slide.';
+  history.replaceState(null, '', '#' + (current + 1));
+};
+document.getElementById('prev').onclick = () => show(current - 1);
+document.getElementById('next').onclick = () => show(current + 1);
+document.getElementById('toggle-notes').onclick = () => { notes.hidden = !notes.hidden; };
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+  if (e.key === 'n' || e.key === 'N') notes.hidden = !notes.hidden;
+});
+addEventListener('resize', fit);
+fit();
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
