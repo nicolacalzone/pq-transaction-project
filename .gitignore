@@ -21,3 +21,7 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Mock bank state (SQLite, regenerated from the seed by npm run db:reset)
+data/*.sqlite
+data/*.sqlite-*

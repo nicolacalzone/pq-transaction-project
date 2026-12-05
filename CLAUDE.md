@@ -6,9 +6,9 @@ Guidance for Claude when working in this repository.
 
 Workspace for a one-day fintech hackathon (Saturday 2026-12-05, Milan, CET). Theme: make digital transactions more useful, secure and trustworthy. Demos are 7 minutes max, live from 16:00; code freeze and submission at 15:45.
 
-**Chosen concept: "Mandato"** (working name). An AI agent shops and pays on the user's behalf, but only inside a **signed mandate** (spending caps, allowed categories and merchants, expiry). A **rules engine** checks each payment intent against the mandate, scores risk, and decides: pay automatically, ask the user to confirm (OTP), or block. Every decision goes into an **append-only, hash-chained authorization log** that answers "who authorised this payment, and on what basis?". Payments go through the **Open Bank Project (OBP) sandbox**, with an in-memory mock as fallback.
+**Chosen concept: "Mandato"** (working name). An AI agent shops and pays on the user's behalf, but only inside a **signed mandate** (spending caps, allowed categories and merchants, expiry). A **rules engine** checks each payment intent against the mandate, scores risk, and decides: pay automatically, ask the user to confirm (OTP), or block. Every decision goes into an **append-only, hash-chained authorization log** that answers "who authorised this payment, and on what basis?". Payments go through the **Open Bank Project (OBP) sandbox**, with a local mock bank (SQLite-backed) as fallback.
 
-**Current status:** planning docs only. No code yet, and the tech stack is **not decided** (see the open questions in the concept doc). Don't assume a language or framework: ask, or follow whatever lands in `src/`.
+**Current status:** banking UI slice built. **Stack decided (2026-12-05):** TypeScript everywhere: `backend/` is Node + Express 5, `frontend/` is React 19 + Vite. See `notes/decisions.md`. Rules engine, agent, mandate and authorization log are not built yet.
 
 ## Repository layout
 
@@ -19,9 +19,11 @@ docs/
   concept/obp-post-quantum-cyber-hackathon-ideas.md  Alternative idea pool: PQC, agentic AI, DORA concepts on OBP (not chosen)
   guides/obp-sandbox-guide.md   Step-by-step OBP sandbox setup: account, consumer key, Direct Login, payments
   pitch/demo-script-7min.md     Timed 7-minute demo outline, criteria coverage, plan B checklist
-src/                            Application code (empty: stack TBD)
+backend/                        Express + TS API (src/payments: PaymentsClient interface, obp.ts, mock.ts)
+frontend/                       React + Vite + TS banking UI; /api proxied to the backend in dev
+src/                            Unused for now (app code lives in backend/ and frontend/)
 scripts/                        Helper scripts: OBP smoke tests, seeding, demo reset
-data/                           Fake/test data only: mock shop catalog, fixtures, sample mandates
+data/                           Fake/test data only: mock shop catalog, fixtures, sample mandates; mock-bank.sqlite (runtime state, git-ignored)
 demo/
   slides/                       Pitch slides
   recordings/                   Backup demo video (git-ignored, keep locally)
@@ -57,7 +59,7 @@ Risk outcome: low → pay and notify; medium → readable summary + OTP; high or
 - **Sandbox and fake data only.** Never use production credentials or real personal/customer data (hackathon rule).
 - **Never commit `.env`** or any credential. Keep secrets in `.env` (git-ignored); update `.env.example` when adding new variables.
 - **Direct Login runs on the backend only**, never in browser code (it sends the password).
-- **Keep the OBP client swappable.** Put payments behind a small interface (`listAccounts`, `createPayment`, `answerChallenge`) with an OBP implementation and an in-memory mock returning the same JSON shapes, switchable via `PAYMENTS_BACKEND=obp|mock`. The demo must survive a sandbox outage.
+- **Keep the OBP client swappable.** Payments sit behind `PaymentsClient` in `backend/src/payments/types.ts` (`listAccounts`, `listTransactions`, `createPayment`, `answerChallenge`, …) with an OBP implementation and a mock (state in SQLite, `MOCK_DB_PATH`, default `data/mock-bank.sqlite`, git-ignored) returning the same normalized shapes, switchable via `PAYMENTS_BACKEND=obp|mock`. The demo must survive a sandbox outage. `frontend/src/types.ts` mirrors those shapes: keep them in sync.
 - Prefer a working end-to-end slice over breadth: judges reward a flow that runs, and the demo shows at most ~3 screens.
 
 ## OBP sandbox gotchas
@@ -68,6 +70,13 @@ Risk outcome: low → pay and notify; medium → readable summary + OTP; high or
 - Payments: `SANDBOX_TAN` transaction requests. `COMPLETED` = done; `INITIATED` + `challenge` = needs an OTP. Sandbox OTP answer is `123`, 3 attempts. That threshold challenge is a natural "proportionate verification" demo moment.
 - New accounts start at 0 € and may need the `CanCreateAccount` role; funded test accounts may need to come from the organizers.
 - Endpoints marked ⚠️ in the guide are from the docs and not yet verified with a real token.
+
+## Commands
+
+- `npm run setup`: install root, backend and frontend deps
+- `npm run dev` / `npm run dev:mock`: backend :4000 + frontend :5173 (mock forces `PAYMENTS_BACKEND=mock`)
+- `npm run typecheck`, `npm run build`, `npm start` (serves `frontend/dist` from the backend)
+- `npm run db:reset`: delete the mock bank SQLite file (stop the backend first); the next start re-seeds the demo data
 
 ## Conventions
 
