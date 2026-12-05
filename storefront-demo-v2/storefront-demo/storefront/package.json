@@ -1,0 +1,16 @@
+{
+  "name": "storefront",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A simple store: cards through the Stripe SDK against a local stripe-mock, settlement through the Open Bank Project sandbox.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file=../.env server.js"
+  },
+  "dependencies": {
+    "stripe": "^23.2.0"
+  }
+}

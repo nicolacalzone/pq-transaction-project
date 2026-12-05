@@ -1,0 +1,21 @@
+{
+  "name": "storefront-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hack the Transaction demo: OBP sandbox, Stripe storefront, Seal Lab, seven-slide deck.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sandbox": "node --env-file=.env src/sandbox/server.js",
+    "stripe-mock": "stripe-mock -http-port 12111",
+    "storefront": "node --env-file=.env storefront/server.js",
+    "seal-lab": "node --env-file=.env seal-lab/server.js",
+    "seal-lab:test": "node --env-file=.env seal-lab/scripts/selftest.js",
+    "presentation": "node presentation/server.js",
+    "rehearse": "bash scripts/rehearse.sh",
+    "demo": "bash scripts/start-demo.sh",
+    "stop": "bash scripts/stop-demo.sh"
+  }
+}
