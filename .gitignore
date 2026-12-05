@@ -1,0 +1,23 @@
+# Secrets: OBP sandbox credentials live here, never commit
+.env
+.env.*
+!.env.example
+
+# Large demo artefacts (keep locally, share out of band)
+demo/recordings/*
+!demo/recordings/.gitkeep
+
+# Common build / dependency output
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

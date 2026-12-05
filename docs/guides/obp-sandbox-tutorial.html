@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OBP Sandbox Tutorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference that teaches by doing, calm and exact
+   IDEA a scientific plate of the payment route, with a bench console under it to run each step
+   PICTURE the route from portal sign-up to completed payment, with the challenge branch, zones for browser vs backend, a token marking where you are
+   COLOUR white, ink #10131a, prussian #0b4f8a for the route and done steps, carmine #c1121f for the current step and the challenge
+   TYPE Literata display + Literata text, JetBrains Mono for code only
+   LAYOUT title and lede across the top, plate full width beneath; on a phone the plate turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e7e9ee);--mute:light-dark(#555c6b,#9ea7b6);--rule:light-dark(#dde2e8,#272d37);--panel:light-dark(#f4f6f9,#161a21);--red:light-dark(#c1121f,#ff6b6b);--blue:light-dark(#0b4f8a,#7cb7f2);--bluef:light-dark(#eaf1f8,#122030);--redf:light-dark(#fbecec,#2a1618);--code:#0d1117;--codeink:#e6edf3;--ok:light-dark(#0b6b3a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:21px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--blue)}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+.lede{font-size:18.5px;max-width:64ch;color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px 28px;margin:22px 0 0;padding:14px 0 0;border-top:1px solid var(--rule)}
+.facts div{display:flex;flex-direction:column}
+.facts dt{color:var(--mute);font-size:14px}
+.facts dd{margin:0;font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.fig{position:relative;height:330px;margin-top:26px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.node{cursor:pointer}
+.node:focus{outline:none}.node:focus-visible circle.hit{stroke:var(--red);stroke-width:2}
+#tok{transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+@media(prefers-reduced-motion:reduce){#tok{transition:none}}
+.cap{color:var(--mute);font-size:14px;margin-top:8px}
+nav.scroll{display:flex;gap:6px 22px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--rule);background:var(--panel);font-size:15px}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:6px 0}
+nav.scroll a:hover{color:var(--blue);text-decoration:underline}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+ul.tight{padding-left:20px;margin:0}ul.tight li{margin-bottom:9px}
+.tutband{background:var(--panel);border-block:1px solid var(--rule)}
+.state{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding:12px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);margin:18px 0 14px;font-size:15px}
+.state b{font-weight:600}
+.state .v{font-family:"JetBrains Mono",monospace;font-size:13.5px;white-space:nowrap}
+.state .sp{flex:1}
+.steps{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.steps button{flex:none}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button[aria-current=step]{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme=dark] button[aria-current=step]{color:#0f1217}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button[aria-current=step]{color:#0f1217}}
+.steps .dn::after{content:" ✓";color:var(--ok)}
+button[aria-current=step].dn::after{color:inherit}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.go:hover{filter:brightness(1.08)}
+.tut{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;margin-top:16px}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.who{display:inline-block;font-size:14px;color:var(--mute);margin-bottom:10px}
+.who b{color:var(--red);font-weight:600}
+.fields{display:grid;gap:12px;margin:16px 0}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input,select{font:16px "JetBrains Mono",monospace;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=range]{padding:0;border:0;accent-color:var(--red);min-height:32px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mute);margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tabs{display:flex;gap:4px}
+.tabs button{min-height:36px;padding:4px 12px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+pre{margin:0;background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.55;white-space:pre}
+.mis{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}
+.mis label{display:flex;gap:7px;align-items:center;color:var(--ink);margin:0;cursor:pointer;min-height:32px}
+.mis input{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.resp{margin-top:14px}
+.st{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px;font-size:15px}
+.chip{font-family:"JetBrains Mono",monospace;font-size:13.5px;padding:2px 8px;border-radius:5px;color:#fff;white-space:nowrap}
+.chip.ok{background:var(--ok)}.chip.bad{background:var(--red)}
+:root[data-theme=dark] .chip{color:#0f1217}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chip{color:#0f1217}}
+.empty{color:var(--mute);font-size:15px;padding:14px;border:1px dashed var(--rule);border-radius:8px}
+.check{list-style:none;padding:0;margin:12px 0}
+.check li{padding:8px 0 8px 30px;position:relative;border-bottom:1px solid var(--rule)}
+.check li::before{content:"";position:absolute;left:0;top:12px;width:16px;height:16px;border:1.5px solid var(--blue);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td:first-child{white-space:nowrap}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.links a{display:block;padding:14px 16px;border:1px solid var(--rule);border-radius:10px;text-decoration:none;color:var(--ink)}
+.links a:hover{border-color:var(--blue)}
+.links a b{display:block;color:var(--blue)}
+.links a span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:900px){.tut{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;flex-direction:column;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute)}.card{padding:16px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap">
+  <h1>The OBP sandbox, step by step</h1>
+  <p class="lede"><b>apisandbox.openbankproject.com</b> is a public test bank you reach through a REST API. Its banks, users, accounts and money are all fictional, so you can open accounts and send payments without touching real money. Click any station on the route to jump to that step, then run it in the simulator below.</p>
+  <div class="fig" id="fig"><svg id="plate" role="img" aria-label="The route from portal sign-up to a completed payment"><g id="stat"></g><g id="tok" style="pointer-events:none"><circle r="17" fill="none" stroke="var(--red)" stroke-width="2.5"/><circle r="22" fill="none" stroke="var(--red)" stroke-width="1" opacity=".45"/></g></svg></div>
+  <p class="cap">Above the threshold the bank asks for a one-time code first (the dashed branch). Everything after sign-up runs on your backend.</p>
+  <dl class="facts">
+   <div><dt>API host</dt><dd>https://apisandbox.openbankproject.com</dd></div>
+   <div><dt>Current version</dt><dd>v6.0.0 (older ones still served)</dd></div>
+   <div><dt>Auth for hackathons</dt><dd>DirectLogin: token=…</dd></div>
+   <div><dt>Payment type</dt><dd>SANDBOX_TAN</dd></div>
+   <div><dt>Sandbox OTP</dt><dd>123, 3 attempts</dd></div>
+  </dl>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#what">What it is</a><a href="#expect">What the organizers expect</a><a href="#tutorial">Interactive tutorial</a><a href="#errors">Common errors</a><a href="#mandato">How it plugs into Mandato</a><a href="#links">Links</a>
+</nav>
+
+<section class="band"><div class="wrap two">
+ <div id="what">
+  <h2>A real bank API, with fake money</h2>
+  <ul class="tight">
+   <li><b>Open Bank Project</b> is an open-source open-banking platform made by TESOBE in Berlin. Banks run it to expose accounts, payments, consents and more through one REST API.</li>
+   <li><b>The sandbox</b> is TESOBE's public demo copy. It has test banks such as <code>test-bank</code>, <code>obp-bankx-m</code> and <code>nordea</code>, with fictional users and balances.</li>
+   <li><b>Hundreds of endpoints</b>, with the version in the path: <code>/obp/v6.0.0/…</code>. Old versions keep working, so one app can call v4.0.0, v5.1.0 and v6.0.0 side by side.</li>
+   <li><b>Four websites</b>: the API host, the Portal (sign up, API keys, docs), the API Explorer (try endpoints in the browser and look up error codes) and the API Manager (consumers and roles).</li>
+   <li><b>Payments are "transaction requests"</b>. You ask the bank to move money, and it answers <code>COMPLETED</code> or <code>INITIATED</code> with a challenge for you to answer.</li>
+  </ul>
+ </div>
+ <div id="expect">
+  <h2>What the organizers expect</h2>
+  <ul class="tight">
+   <li><b>Use it to simulate</b> things like starting a payment or opening an account, or write your own mock (challenge brief §2.3).</li>
+   <li><b>Test data only.</b> Never use production credentials or real customer data. Make up a password just for the sandbox.</li>
+   <li><b>A working end-to-end prototype</b> is "strongly encouraged". Technical execution means "how well does the prototype work?", so a real sandbox call that moves fake money beats a slide.</li>
+   <li><b>A mock is allowed.</b> A demo that keeps going on a mock beats one that freezes on a sandbox timeout, so keep the switch (<code>PAYMENTS_BACKEND=obp|mock</code>).</li>
+   <li><b>Security and trust are judged.</b> OBP's threshold challenge is a ready-made example of verification that grows with the risk.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band tutband" id="tutorial"><div class="wrap">
+ <h2>Run the whole flow in seven requests</h2>
+ <p>Each step builds the real request as curl, Node or Python, ready to copy into your backend. <b>Send</b> runs it against a simulator in this page. Nothing leaves your browser, and you never type a password here. Tick a common mistake to see the error the sandbox would return.</p>
+ <div class="state" id="state"></div>
+ <div class="steps" id="steps" role="tablist" aria-label="Tutorial steps"></div>
+ <div class="tut">
+  <div class="card" id="left"></div>
+  <div class="card" id="right">
+   <div class="bar" id="codebar">
+    <div class="tabs" id="tabs"></div>
+    <button id="copy" type="button">Copy</button>
+   </div>
+   <pre id="code"></pre>
+   <div class="mis" id="mis">
+    <label><input type="checkbox" id="m-slash"> Add a trailing slash</label>
+    <label><input type="checkbox" id="m-ctype"> Drop Content-Type</label>
+    <label><input type="checkbox" id="m-tok"> Drop the DirectLogin header</label>
+   </div>
+   <div class="resp" id="resp"></div>
+  </div>
+ </div>
+ <p class="note">Simulated responses follow the shapes in the OBP docs, but fields can differ a little between API versions. Calls marked ⚠️ in <code>docs/guides/obp-sandbox-guide.md</code> haven't been tried with a real token yet. The 1,000 EUR challenge threshold is an assumption: check it on the day.</p>
+</div></section>
+
+<section class="band" id="errors"><div class="wrap">
+ <h2>When a call fails, it is usually one of these</h2>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+  <tbody>
+   <tr><td>404 on a correct-looking URL</td><td>Trailing slash, or the endpoint doesn't exist in that version</td><td>Remove the final <code>/</code>; try the version the resource docs list</td></tr>
+   <tr><td>OBP-10001 Incorrect json format</td><td>Malformed body or missing <code>Content-Type</code></td><td>Send <code>Content-Type: application/json</code> and valid UTF-8 JSON</td></tr>
+   <tr><td>OBP-20001 User not logged in</td><td>Token missing, expired or the header is misspelled</td><td><code>DirectLogin: token=…</code>; log in again if it expired</td></tr>
+   <tr><td>Invalid consumer</td><td>Consumer still pending approval, or key copied wrong</td><td>Check "My Consumers" on the portal; ask the organizers</td></tr>
+   <tr><td>OBP-20006 missing role</td><td>The endpoint needs a role, such as <code>CanCreateAccount</code></td><td>Ask for it in the API Manager or via <code>POST /obp/v3.0.0/entitlement-requests</code></td></tr>
+   <tr><td>OBP-40008</td><td>Zero or negative amount</td><td>Send an amount greater than zero, as a string: <code>"10.00"</code></td></tr>
+   <tr><td>429 Too Many Requests</td><td>Rate limit</td><td>Back off and retry; cache read-only calls</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">You can look up any OBP-xxxxx code in the API Explorer glossary.</p>
+</div></section>
+
+<section class="band tutband" id="mandato"><div class="wrap two">
+ <div>
+  <h2>How it plugs into Mandato</h2>
+  <p>The agent never calls OBP. It can only propose a payment intent. The rules engine checks the intent against the signed mandate, and only then calls the payments client. That client is a small interface with two implementations that return the same JSON shapes, switched by <code>PAYMENTS_BACKEND</code>.</p>
+  <p>That gives two separate checks. Our rules engine asks for an OTP when the risk is medium. The bank's own <code>SANDBOX_TAN</code> challenge kicks in above its threshold. In the demo, the bank challenge shows the bank enforcing limits too, not just our app.</p>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Client method</th><th>OBP call</th><th>Mock behaviour</th></tr></thead>
+  <tbody>
+   <tr><td><code>listAccounts()</code></td><td><code>GET /obp/v5.1.0/my/accounts</code></td><td>Fixed accounts from <code>data/</code></td></tr>
+   <tr><td><code>createPayment(intent)</code></td><td><code>POST …/SANDBOX_TAN/transaction-requests</code></td><td><code>COMPLETED</code> under the threshold, <code>INITIATED</code> plus a challenge above it</td></tr>
+   <tr><td><code>answerChallenge(id, otp)</code></td><td><code>POST …/transaction-requests/{id}/challenge</code></td><td>Accepts <code>123</code>; fails after 3 wrong attempts</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="links"><div class="wrap">
+ <h2>Where to go next</h2>
+ <div class="links">
+  <a href="https://apisandbox-portal.openbankproject.com/register"><b>Portal: register</b><span>apisandbox-portal.openbankproject.com</span></a>
+  <a href="https://apisandbox-portal.openbankproject.com/consumers/register"><b>Portal: get an API key</b><span>consumer key for Direct Login</span></a>
+  <a href="https://apiexplorer-ii-sandbox.openbankproject.com"><b>API Explorer</b><span>try endpoints, error glossary</span></a>
+  <a href="https://apimanagersandbox.openbankproject.com"><b>API Manager</b><span>consumers and roles</span></a>
+  <a href="https://apisandbox-portal.openbankproject.com/developers/transaction-requests"><b>Transaction requests docs</b><span>SANDBOX_TAN and challenges</span></a>
+  <a href="https://apisandbox.openbankproject.com/obp/v5.1.0/resource-docs/v5.1.0/obp?functions=createTransactionRequestSandboxTan,answerTransactionRequestChallenge"><b>Resource docs</b><span>SANDBOX_TAN and challenge, raw JSON</span></a>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Sample values (giulia.sandbox, striple-payer-01, shopx-merchant-01, 2,500 EUR) are made up for this page. Use sandbox credentials only, and keep them in a git-ignored <code>.env</code>.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=n=>Array.from({length:n},()=>Math.floor(Math.random()*16).toString(16)).join('');
+const uid=()=>`${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`;
+const eur=n=>Number(n).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const now=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z');
+const fresh=()=>({step:0,user:'giulia.sandbox',ck:'sim0ck4f9a2e7b1c',token:null,bank:'test-bank',acct:'striple-payer-01',pbank:'test-bank',pacct:'shopx-merchant-01',amount:48,desc:'Groceries: coffee and detergent',threshold:1000,balance:2500,ans:'123',tr:null,txs:[],done:[]});
+let S=fresh(),lang='curl',last=null;
+const mis={slash:false,ctype:false,tok:false};
+const V6='/obp/v6.0.0';
+const own=()=>`/banks/${S.bank}/accounts/${S.acct}/owner`;
+const trJson=(t,extra)=>Object.assign({id:t.id,type:'SANDBOX_TAN',from:{bank_id:S.bank,account_id:S.acct},details:{to:{bank_id:t.pbank,account_id:t.pacct},value:{currency:'EUR',amount:t.amount.toFixed(2)},description:t.desc},transaction_ids:t.tids,status:t.status,start_date:t.start,end_date:now(),challenge:t.challenge,charge:{summary:'Total charges for completed transaction',value:{currency:'EUR',amount:'0.0'}}},extra||{});
+const book=t=>{const tid=uid();S.balance-=t.amount;t.tids=[tid];S.txs.unshift({id:tid,amount:t.amount,desc:t.desc,pacct:t.pacct,at:now(),nb:S.balance});};
+
+const STEPS=[
+ {n:'Sign up + key',sub:'portal, once',who:'You, in the browser, once per person',title:'Create a portal account and a consumer key',manual:true,
+  text:`<p>Every team member can have their own sandbox user. For the demo you need one payer, and a second user as the payee makes it more believable.</p>
+  <ul class="check"><li>Register at <a href="https://apisandbox-portal.openbankproject.com/register">the portal</a> with a password made <b>only</b> for the sandbox. Direct Login puts it in env files and scripts.</li>
+  <li>Open <a href="https://apisandbox-portal.openbankproject.com/consumers/register">Get API Key</a>: app name, description, email, and a dummy redirect URL like <code>http://localhost:3000/callback</code>.</li>
+  <li>Copy the <code>consumer_key</code> into <code>.env</code>. A new consumer can sit in "pending approval", so do this before Saturday.</li></ul>`,
+  fields:[['user','Sandbox username'],['ck','Consumer key']]},
+ {n:'Direct Login',sub:'gets a token',who:'Your backend, at startup',title:'Exchange credentials for a token',method:'POST',auth:'login',path:()=>'/my/logins/direct',
+  text:`<p>Direct Login is OBP's auth method for hackathons. One call swaps username, password and consumer key for a token. Every later request sends <code>DirectLogin: token=…</code>.</p><p>This call carries the password, so it must run <b>on the server only</b>, never in browser code. The token lasts a long time: cache it and log in again when you get OBP-20001.</p>`,
+  run:()=>{S.token='eyJhbGciOiJIUzI1NiJ9.eyJ'+hex(30)+'.'+hex(36);return[201,{token:S.token}];}},
+ {n:'List banks',sub:'public, no token',who:'Your backend, or anyone',title:'List the sandbox banks',method:'GET',auth:'none',path:()=>V6+'/banks',
+  text:`<p>A public endpoint: no token needed. It's the best <b>smoke test</b>: if it fails or hangs, the sandbox is having trouble, so flip <code>PAYMENTS_BACKEND=mock</code> before your demo slot.</p><p>Notice that the "Drop the DirectLogin header" mistake changes nothing here.</p>`,
+  run:()=>[200,{banks:[['test-bank','Test Bank'],['obp-bankx-m','Bank X'],['obp-banky-m','Bank Y'],['rbs','RBS (test)'],['nordea','Nordea (test)']].map(([id,n])=>({id,short_name:n,full_name:n,logo:'',website:''}))}]},
+ {n:'Your accounts',sub:'token needed',who:'Your backend',title:'Find the accounts your user can see',method:'GET',auth:'token',path:()=>'/obp/v5.1.0/my/accounts',
+  text:`<p>Lists your accounts across all banks. The <code>owner</code> view is the account holder's full view, and you'll use it in the payment URLs.</p><p><b>No accounts?</b> Create one with <code>PUT /obp/v5.0.0/banks/test-bank/accounts/{id}</code>. Its balance must start at <code>"0"</code>, and the call may need the <code>CanCreateAccount</code> role (OBP-20006). A zero balance can't pay anything, so ask the organizers for funded test accounts.</p>`,
+  fields:[['bank','Bank id'],['acct','Account id']],
+  run:()=>[200,{accounts:[{id:S.acct,label:'Demo payer account',bank_id:S.bank,account_type:'CURRENT',account_routings:[],views:[{id:'owner',short_name:'Owner',is_public:false}]}]}]},
+ {n:'Pay',sub:'transaction request',who:'Your backend, called by the rules engine',title:'Create a SANDBOX_TAN transaction request',method:'POST',auth:'token',
+  path:()=>V6+own()+'/transaction-request-types/SANDBOX_TAN/transaction-requests',
+  body:()=>({to:{bank_id:S.pbank,account_id:S.pacct},value:{currency:'EUR',amount:Number(S.amount).toFixed(2)},description:S.desc}),
+  text:`<p>A payment in OBP is a <b>transaction request</b>. <code>SANDBOX_TAN</code> moves money between two accounts in the sandbox. Drag the amount past the threshold: small amounts come back <code>COMPLETED</code>, larger ones come back <code>INITIATED</code> with a challenge.</p>`,
+  fields:[['amount','Amount (EUR)','amount'],['pbank','Payee bank id'],['pacct','Payee account id'],['desc','Description'],['threshold','Challenge threshold (simulator setting, assumed)','num']],
+  run:()=>{const a=Number(S.amount);
+   if(!(a>0))return[400,{code:400,message:'OBP-40008: amount must be greater than zero.'}];
+   if(a>S.balance)return[400,{code:400,message:`Insufficient funds: balance is ${S.balance.toFixed(2)} EUR (simulated message).`}];
+   const t={id:uid(),amount:a,desc:S.desc,pbank:S.pbank,pacct:S.pacct,start:now(),tids:[],status:'COMPLETED',challenge:null};
+   if(a>S.threshold){t.status='INITIATED';t.challenge={id:uid(),allowed_attempts:3,challenge_type:'OBP_TRANSACTION_REQUEST_CHALLENGE'};t.left=3;}
+   else book(t);
+   S.tr=t;return[201,trJson(t)];}},
+ {n:'Challenge',sub:'OTP 123, 3 tries',who:'Your backend, after the user types the code',title:'Answer the challenge',method:'POST',auth:'token',
+  path:()=>'/obp/v4.0.0'+own()+'/transaction-request-types/SANDBOX_TAN/transaction-requests/'+(S.tr&&S.tr.challenge?S.tr.id:'TRANSACTION_REQUEST_ID')+'/challenge',
+  body:()=>({id:S.tr&&S.tr.challenge?S.tr.challenge.id:'CHALLENGE_ID',answer:S.ans}),
+  text:`<p>Only needed when the request came back <code>INITIATED</code>. Send the challenge id and the code. In the sandbox the code is <b>123</b>, and after <b>3</b> wrong answers the request moves to <code>FAILED</code>.</p><p>This is the moment to show in the demo: small payments go straight through, and a person confirms the big ones.</p>`,
+  fields:[['ans','Answer']],
+  run:()=>{const t=S.tr;
+   if(!t||t.status!=='INITIATED')return[400,{code:400,message:'No pending challenge (simulated). Create a payment above the threshold in step 5 first.'}];
+   if(String(S.ans).trim()==='123'){t.status='COMPLETED';book(t);return[202,trJson(t)];}
+   t.left--;if(t.left<=0){t.status='FAILED';return[400,{code:400,message:'Invalid challenge answer. No attempts left: the transaction request is now FAILED (simulated message).'}];}
+   return[400,{code:400,message:`Invalid challenge answer. Attempts left: ${t.left} (simulated message).`}];}},
+ {n:'Verify',sub:'read transactions',who:'Your backend, for the log timeline',title:'Read back what happened',method:'GET',auth:'token',path:()=>V6+own()+'/transactions',
+  text:`<p>Check the money really moved. Use <code>…/owner/transaction-requests</code> instead to see every request and its status: <code>INITIATED</code>, <code>NEXT_CHALLENGE_PENDING</code> (more than one signer), <code>COMPLETED</code> or <code>FAILED</code>.</p><p>In Mandato, store the returned ids in the hash-chained authorization log next to the decision that allowed the payment.</p>`,
+  run:()=>[200,{transactions:S.txs.map(t=>({id:t.id,this_account:{id:S.acct,bank_id:S.bank},other_account:{holder:{name:t.pacct}},details:{type:'SANDBOX_TAN',description:t.desc,posted:t.at,completed:t.at,new_balance:{currency:'EUR',amount:t.nb.toFixed(2)},value:{currency:'EUR',amount:(-t.amount).toFixed(2)}}}))}]}
+];
+
+/* request generators */
+const hdrs=st=>{const h=[];if(!mis.ctype)h.push(['Content-Type','application/json']);
+ if(!mis.tok&&st.auth==='login')h.push(['DirectLogin','login']);
+ if(!mis.tok&&st.auth==='token')h.push(['DirectLogin','token']);return h;};
+function gen(st){
+ const p=st.path()+(mis.slash?'/':''),b=st.body?st.body():null,h=hdrs(st),js=b?JSON.stringify(b,null,2):'';
+ if(lang==='curl'){
+  const L=[`curl -s${st.method!=='GET'?' -X '+st.method:''} "$OBP_HOST${p}"`];
+  for(const[k,v]of h){if(v==='login')L.push(`-H "DirectLogin: username=\\"$OBP_USERNAME\\",password=\\"$OBP_PASSWORD\\",consumer_key=\\"$OBP_CONSUMER_KEY\\""`);else if(v==='token')L.push('-H "DirectLogin: token=$OBP_TOKEN"');else L.push(`-H '${k}: ${v}'`);}
+  if(b)L.push(`-d '${js.replace(/'/g,"'\\''")}'`);
+  return L.join(' \\\n  ');}
+ if(lang==='node'){
+  const H=h.map(([k,v])=>v==='login'?'    DirectLogin: `username="${process.env.OBP_USERNAME}",password="${process.env.OBP_PASSWORD}",consumer_key="${process.env.OBP_CONSUMER_KEY}"`,':v==='token'?'    DirectLogin: `token=${process.env.OBP_TOKEN}`,':`    '${k}': '${v}',`);
+  return ['// Node 18+, server side only','const res = await fetch(`${process.env.OBP_HOST}'+p+'`, {',`  method: '${st.method}',`,'  headers: {',...H,'  },',...(b?['  body: JSON.stringify('+js.replace(/\n/g,'\n  ')+'),']:[]),'});','console.log(res.status, await res.json());'].join('\n');}
+ const H=h.map(([k,v])=>v==='login'?`    "DirectLogin": f'username="{os.environ["OBP_USERNAME"]}",password="{os.environ["OBP_PASSWORD"]}",consumer_key="{os.environ["OBP_CONSUMER_KEY"]}"',`:v==='token'?`    "DirectLogin": f"token={os.environ['OBP_TOKEN']}",`:`    "${k}": "${v}",`);
+ return ['import os, requests','',`r = requests.${st.method.toLowerCase()}(os.environ["OBP_HOST"] + "${p}", headers={`,...H,'}'+(b?', json='+js:'')+')','print(r.status_code, r.json())'].join('\n');
+}
+const envText=()=>`# .env (git-ignored, sandbox-only values)\nOBP_HOST=https://apisandbox.openbankproject.com\nOBP_USERNAME=${S.user}\nOBP_PASSWORD=          # a password made only for the sandbox\nOBP_CONSUMER_KEY=${S.ck}\nOBP_TOKEN=             # filled by Direct Login (step 2)\nPAYMENTS_BACKEND=obp   # or mock if the sandbox is down`;
+
+const CODES={200:'OK',201:'Created',202:'Accepted',400:'Bad Request',401:'Unauthorized',404:'Not Found'};
+function send(){
+ const st=STEPS[S.step];let r;
+ if(mis.slash)r=[404,{code:404,message:'Not Found. OBP URLs must not end with a slash.'}];
+ else if(mis.ctype&&st.body)r=[400,{code:400,message:'OBP-10001: Incorrect json format.'}];
+ else if(st.auth!=='none'&&mis.tok)r=[401,{code:401,message:'OBP-20001: User not logged in. Authentication is required!'}];
+ else if(st.auth==='token'&&!S.token)r=[401,{code:401,message:'OBP-20001: User not logged in. Authentication is required! (Run step 2, Direct Login, first.)'}];
+ else r=st.run();
+ last={step:S.step,code:r[0],json:r[1]};
+ if(r[0]<300&&!S.done.includes(S.step))S.done.push(S.step);
+ render();
+}
+
+/* plate */
+const plate=$('#plate'),stat=$('#stat'),tok=$('#tok'),fig=$('#fig');
+let pos=[];
+function draw(){
+ const W=fig.clientWidth,vert=W<640;
+ fig.style.height=vert?'500px':'330px';
+ const H=fig.clientHeight;
+ const main=[0,1,2,3,4,6];pos=[];let zones='',lines='',labels='';
+ if(!vert){
+  const mx=Math.max(64,W*.07),y=H*.44,dx=(W-2*mx)/5;
+  main.forEach((k,i)=>pos[k]=[mx+i*dx,y]);pos[5]=[(pos[4][0]+pos[6][0])/2,y+86];
+  const zx=(pos[0][0]+pos[1][0])/2;
+  zones=`<rect x="0" y="0" width="${zx}" height="${H}" fill="var(--redf)"/><rect x="${zx}" y="0" width="${W-zx}" height="${H}" fill="var(--bluef)"/>
+   <text x="14" y="${H-16}" font-size="14" fill="var(--red)">In the browser</text><text x="${zx+14}" y="${H-16}" font-size="14" fill="var(--blue)">On your backend</text>`;
+  const[c4,c5,c6]=[pos[4],pos[5],pos[6]];
+  lines=`<path d="M${pos[0][0]} ${y}H${pos[6][0]}" stroke="var(--blue)" stroke-width="3" fill="none"/>
+   <path d="M${c4[0]} ${y}C${c4[0]+dx*.3} ${y} ${c5[0]-dx*.45} ${c5[1]} ${c5[0]} ${c5[1]}S${c6[0]-dx*.3} ${y} ${c6[0]} ${y}" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+   <text x="${c5[0]}" y="${y+24}" font-size="13" text-anchor="middle" fill="var(--mute)">at or under threshold</text>`;
+  STEPS.forEach((s,k)=>{const[x,yy]=pos[k],below=k===5;
+   labels+=`<text x="${x}" y="${below?yy+38:yy-46}" font-size="15" font-weight="600" text-anchor="middle" fill="var(--ink)">${esc(s.n)}</text><text x="${x}" y="${below?yy+56:yy-28}" font-size="13" text-anchor="middle" fill="var(--mute)">${esc(k===5?'above threshold only':s.sub)}</text>`;});
+ }else{
+  const x0=34,top=46,dy=(H-top-40)/6;
+  [0,1,2,3,4,5,6].forEach(k=>pos[k]=[k===5?x0+64:x0,top+k*dy]);
+  const zy=(pos[0][1]+pos[1][1])/2;
+  zones=`<rect x="0" y="0" width="${W}" height="${zy}" fill="var(--redf)"/><rect x="0" y="${zy}" width="${W}" height="${H-zy}" fill="var(--bluef)"/>
+   <text x="${W-12}" y="20" font-size="13" text-anchor="end" fill="var(--red)">In the browser</text><text x="${W-12}" y="${zy+20}" font-size="13" text-anchor="end" fill="var(--blue)">On your backend</text>`;
+  const[c4,c5,c6]=[pos[4],pos[5],pos[6]];
+  lines=`<path d="M${x0} ${pos[0][1]}V${pos[6][1]}" stroke="var(--blue)" stroke-width="3" fill="none"/>
+   <path d="M${x0} ${c4[1]}C${x0} ${c4[1]+dy*.5} ${c5[0]} ${c5[1]-dy*.5} ${c5[0]} ${c5[1]}S${x0} ${c6[1]-dy*.5} ${x0} ${c6[1]}" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>`;
+  STEPS.forEach((s,k)=>{const[x,yy]=pos[k];
+   labels+=`<text x="${x+26}" y="${yy-2}" font-size="15" font-weight="600" fill="var(--ink)">${esc(s.n)}</text><text x="${x+26}" y="${yy+16}" font-size="13" fill="var(--mute)">${esc(k===5?'above threshold only':s.sub)}</text>`;});
+ }
+ const nodes=STEPS.map((s,k)=>{const[x,y]=pos[k],d=S.done.includes(k),c=k===5?'var(--red)':'var(--blue)';
+  return`<g class="node" data-k="${k}" tabindex="0" role="button" aria-label="Step ${k+1}: ${esc(s.n)}"><circle class="hit" cx="${x}" cy="${y}" r="22" fill="transparent"/><circle cx="${x}" cy="${y}" r="11" fill="${d?c:'var(--bg)'}" stroke="${c}" stroke-width="3"/><text x="${x}" y="${y+4.5}" font-size="12" font-weight="700" text-anchor="middle" fill="${d?'var(--bg)':c}" style="stroke:none">${k+1}</text></g>`;}).join('');
+ stat.innerHTML=zones+lines+labels+nodes;
+ placeTok();
+}
+const placeTok=()=>{const p=pos[S.step];if(p)tok.style.transform=`translate(${p[0]}px,${p[1]}px)`;};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+plate.addEventListener('click',e=>{const g=e.target.closest('.node');if(g)go(+g.dataset.k,true);});
+plate.addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(+g.dataset.k,true);}});
+
+/* panel */
+function go(k,scroll){S.step=k;last=last&&last.step===k?last:null;render();if(scroll)$('#tutorial').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+function field([k,l,t]){
+ if(t==='amount')return`<div><label for="f-amount">${l}</label><div class="row"><input type="range" id="f-amountr" data-k="amount" min="0" max="2000" step="1" value="${esc(S.amount)}" aria-label="Amount slider"><input type="number" id="f-amount" data-k="amount" min="0" step="0.01" value="${esc(S.amount)}"></div><div class="note" id="verdict"></div></div>`;
+ return`<div><label for="f-${k}">${l}</label><input id="f-${k}" data-k="${k}" ${t==='num'?'type="number" min="1"':'type="text" autocomplete="off" spellcheck="false"'} value="${esc(S[k])}"></div>`;
+}
+function verdict(){const v=$('#verdict');if(!v)return;const a=Number(S.amount);
+ v.innerHTML=!(a>0)?'<b style="color:var(--red)">Zero or less: expect OBP-40008.</b>':a>S.balance?'<b style="color:var(--red)">More than the balance: expect insufficient funds.</b>':a>S.threshold?`<b style="color:var(--red)">Above ${eur(S.threshold)}: expect INITIATED + challenge.</b>`:`At or under ${eur(S.threshold)}: expect COMPLETED right away.`;}
+function renderCode(){
+ const st=STEPS[S.step];
+ $('#code').textContent=st.manual?envText():gen(st);
+ $('#tabs').hidden=!!st.manual;$('#mis').hidden=!!st.manual;
+}
+function render(){
+ const st=STEPS[S.step],t=S.tr;
+ $('#state').innerHTML=`<span><b>Token</b> <span class="v">${S.token?esc(S.token.slice(0,16))+'…':'none'}</span></span><span><b>Balance</b> <span class="v">${eur(S.balance)} EUR</span></span><span><b>Pending challenge</b> <span class="v">${t&&t.status==='INITIATED'?esc(t.challenge.id.slice(0,8))+'…, '+t.left+' tries left':'none'}</span></span><span><b>Transactions</b> <span class="v">${S.txs.length}</span></span><span class="sp"></span><button type="button" id="reset">Reset simulator</button>`;
+ $('#steps').innerHTML=STEPS.map((s,k)=>`<button type="button" role="tab" data-k="${k}" class="${S.done.includes(k)?'dn':''}" ${k===S.step?'aria-current="step" aria-selected="true"':'aria-selected="false"'}>${k+1}. ${esc(s.n)}</button>`).join('');
+ $('#left').innerHTML=`<span class="who">Who runs it: <b>${esc(st.who)}</b></span><h3>${k1(st)}</h3>${st.text}${st.fields?`<div class="fields">${st.fields.map(field).join('')}</div>`:''}
+  <div class="acts">${st.manual?`<button type="button" class="go" id="send">${S.done.includes(0)?'Done ✓':'Mark as done'}</button>`:`<button type="button" class="go" id="send">Send ${esc(st.method)}</button>`}${S.step<6?'<button type="button" id="next">Next step →</button>':''}</div>`;
+ renderCode();verdict();
+ const R=$('#resp');
+ if(st.manual)R.innerHTML='<div class="empty">No request yet: these values go into <code>.env</code>, which is already git-ignored in this repo. Update <code>.env.example</code> if you add a variable.</div>';
+ else if(!last||last.step!==S.step)R.innerHTML='<div class="empty">Press <b>Send</b> to run this request against the simulator.</div>';
+ else{R.innerHTML=`<div class="st"><span class="chip ${last.code<300?'ok':'bad'}">${last.code} ${CODES[last.code]||''}</span><span>${esc(hint())}</span></div><pre id="out"></pre>`;$('#out').textContent=JSON.stringify(last.json,null,2);}
+ draw();
+}
+const k1=st=>esc(st.title);
+function hint(){const j=last.json;
+ if(last.code>=300)return'Try again without the mistake, or follow the message.';
+ if(last.step===1)return'Save it as OBP_TOKEN.';
+ if(last.step===4)return j.status==='COMPLETED'?'Paid without a challenge. Look at step 7.':'INITIATED: answer the challenge in step 6.';
+ if(last.step===5)return'Challenge passed: the request is COMPLETED.';
+ if(last.step===6)return j.transactions.length?`${j.transactions.length} transaction(s) on the account.`:'No transactions yet: make a payment in step 5.';
+ return'Success.';}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.parentElement&&b.parentElement.id==='steps')go(+b.dataset.k);
+ else if(b.id==='send'){if(STEPS[S.step].manual){if(!S.done.includes(0))S.done.push(0);render();}else send();}
+ else if(b.id==='next')go(S.step+1);
+ else if(b.id==='reset'){S=fresh();last=null;render();}
+ else if(b.dataset.lang){lang=b.dataset.lang;tabs();renderCode();}
+ else if(b.id==='copy'){const txt=$('#code').textContent;Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400);},()=>{b.textContent='Select and copy';setTimeout(()=>b.textContent='Copy',1800);});}
+});
+$('#left').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;
+ S[k]=(k==='amount'||k==='threshold')?Number(e.target.value):e.target.value;
+ if(k==='amount'){for(const i of document.querySelectorAll('[data-k=amount]'))if(i!==e.target)i.value=e.target.value;}
+ renderCode();verdict();});
+for(const k of['slash','ctype','tok'])$('#m-'+k).addEventListener('change',e=>{mis[k]=e.target.checked;renderCode();});
+function tabs(){$('#tabs').innerHTML=[['curl','curl'],['node','Node'],['python','Python']].map(([k,l])=>`<button type="button" data-lang="${k}" aria-pressed="${lang===k}">${l}</button>`).join('');}
+tabs();render();
+}
+</script>
+</body>
+</html>
