@@ -21,3 +21,21 @@
 - ML-DSA JOSE representation follows the IETF draft (draft-ietf-cose-dilithium): JWS `alg: "ML-DSA-65"`, JWK `kty: "AKP"` with `pub`.
 - Node 22's `node:crypto` has no ML-DSA, so we use `@noble/post-quantum` (pure JS, also used in the browser to verify). It is **unaudited**: PoC only.
 - Keys, policy and tokens persist in `data/authz.sqlite` (git-ignored, demo keys only); `npm run db:reset` removes it.
+
+## 2026-12-05: Pivot of the demo to quantum-safe payment receipts (from storefront-demo-v2)
+
+- **Story:** a payment is an instruction the merchant trusts because the bank *signs* it. If the signature is RSA and an attacker can factor the public modulus (a quantum computer with Shor's algorithm), they can forge "payment succeeded" receipts: goods ship, no money moves. Switching the bank to a post-quantum signature at runtime makes the same forgery fail at the merchant.
+- **Three screens** in the React app (hash routes): `#/shop` (customer + attacker console), `#/merchant` (receipt verification and bank reconciliation), `#/bank` (migration switch, PQ algorithm, JWKS, benchmark). The old banking UI stays at `#/banking`.
+- **Migration modes** (bank, switchable live): `classical` (sign RS256, JWKS has RSA), `hybrid` (sign PQ, JWKS has RSA + PQ, so forged RSA still passes: the risk of a long migration window), `pq-only` (sign PQ, RSA retired from the JWKS, forgery rejected).
+- **The merchant trusts whatever the bank publishes in its JWKS.** That is what makes the bank's switch visible at the merchant without a merchant redeploy.
+- **The RSA key is a toy (80-bit modulus by default, `SEAL_RSA_BITS`) with a truncated SHA-256 encoding**, ported from storefront-demo-v2's Seal Lab, so the browser can factor it live with Pollard's rho. It stands in for RSA-2048 against a quantum computer. Real RSA-2048 is not broken; say so if asked.
+- **PQ algorithms:** ML-DSA-44/65/87 (FIPS 204) and SLH-DSA-SHA2-128f (FIPS 205) via `@noble/post-quantum` (unaudited, PoC only). JOSE shape follows the IETF drafts (`kty: "AKP"`).
+- **"Signature", not "encryption":** receipts are signed, not encrypted. The quantum threat in this demo is to authenticity.
+- **Backend layout:** `seal/` (algorithm strategy registry, compact JWS, keyring), `bank/` (policy, payments, receipts, reconciliation, benchmark), `merchant/` (verification pipeline, orders, deliveries), `shop/` (catalog, checkout); composed in `storefront.ts`. State is in memory; `POST /api/demo/reset` clears it.
+- **Product images:** the team's own `frontend/public/products/ttt1.jpg` … `ttt9.jpg` (Tung Tung Tung Sahur figures and plush). The earlier Wikimedia Commons images were dropped.
+
+## 2026-12-05: Shop rebrand to "brain.rot" and restyle
+
+- The shop is now called **brain.rot** (display name only). Account ids stay `merchant-bank/brainrot-bazaar` so existing `.env` files and mock databases keep working; the receipt audience default is now `brain.rot` (`RECEIPT_AUDIENCE`).
+- Catalog rebuilt around the `ttt*` photos: 8 products, ttt1 is the hero image. Ratings and review counts were removed (made-up numbers).
+- Restyle follows `.claude/skills/anti-slop-design`: neutral warm canvas that lets the photos lead, one near-black accent, SVG icons instead of emoji, cart as a drawer with quantity steppers, order summary in checkout, focus rings and reduced-motion support. Shop styles live in `frontend/src/storefront/shop.css` (scoped tokens under `.sf-shop`), so the merchant and bank screens are unchanged.

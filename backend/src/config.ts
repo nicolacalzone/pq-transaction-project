@@ -22,6 +22,12 @@ function dbPath(value: string): string {
   return value === ':memory:' ? value : path.resolve(repoRoot, value);
 }
 
+function accountRef(value: string): { bankId: string; accountId: string } {
+  const [bankId, accountId] = value.split('/');
+  if (!bankId || !accountId) throw new Error(`Account "${value}" must look like bankId/accountId`);
+  return { bankId, accountId };
+}
+
 export type PaymentsBackend = 'obp' | 'mock';
 
 const backend = env('PAYMENTS_BACKEND', 'obp').toLowerCase();
@@ -49,6 +55,18 @@ export const config = {
     // SQLite file holding the mock bank's state; relative paths are from the repo root.
     dbPath: dbPath(env('MOCK_DB_PATH', 'data/mock-bank.sqlite')),
   },
+  storefront: {
+    rsaModulusBits: Math.min(Math.max(envNumber('SEAL_RSA_BITS', 80), 64), 128),
+    initialMode: env('SEAL_MODE', 'classical'),
+    initialPqAlgorithm: env('SEAL_PQ_ALG', 'ML-DSA-65'),
+    customerAccount: accountRef(env('SHOP_CUSTOMER_ACCOUNT', 'dystopia-bank/giulia-current')),
+    merchantAccount: accountRef(env('SHOP_MERCHANT_ACCOUNT', 'merchant-bank/brainrot-bazaar')),
+    receiptTtlSeconds: envNumber('RECEIPT_TTL_SECONDS', 300),
+    clockSkewSeconds: envNumber('RECEIPT_CLOCK_SKEW_SECONDS', 60),
+    issuer: env('RECEIPT_ISSUER', 'dystopia-bank'),
+    audience: env('RECEIPT_AUDIENCE', 'brain.rot'),
+    maxQuantity: envNumber('SHOP_MAX_QUANTITY', 10),
+  },
   authz: {
     // Signing keys, the active signing policy and issued payment-authorization tokens.
     dbPath: dbPath(env('AUTHZ_DB_PATH', 'data/authz.sqlite')),
@@ -58,4 +76,5 @@ export const config = {
 };
 
 export type ObpConfig = typeof config.obp;
+export type StorefrontConfig = typeof config.storefront;
 export type MockConfig = typeof config.mock;

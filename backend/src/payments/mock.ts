@@ -162,6 +162,9 @@ export function createMockClient(cfg: MockConfig): PaymentsClient {
     insertAccount: db.prepare(
       'INSERT INTO accounts (bank_id, id, label, number, type, holder, owned, balance_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ),
+    ensureAccount: db.prepare(
+      'INSERT OR IGNORE INTO accounts (bank_id, id, label, number, type, holder, owned, balance_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    ),
     account: db.prepare('SELECT * FROM accounts WHERE bank_id = ? AND id = ?'),
     ownedAccounts: db.prepare('SELECT * FROM accounts WHERE owned = 1 ORDER BY rowid'),
     addToBalance: db.prepare('UPDATE accounts SET balance_cents = balance_cents + ? WHERE bank_id = ? AND id = ? RETURNING balance_cents'),
@@ -266,6 +269,7 @@ export function createMockClient(cfg: MockConfig): PaymentsClient {
   }
 
   seedIfEmpty();
+  sql.ensureAccount.run('merchant-bank', 'brainrot-bazaar', 'brain.rot', 'IT02 L123 4512 3451 2345 6789 078', 'MERCHANT', 'brain.rot S.r.l.', 0, 0);
 
   const toAccount = (a: AccountRow): Account => ({
     bankId: a.bank_id,

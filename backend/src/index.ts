@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { authz, isSigningAlg, type ApprovedBy } from './authz/index.js';
 import { config, repoRoot } from './config.js';
 import { payments, PaymentsError, type AccountRef, type PaymentRequest } from './payments/index.js';
+import { createStorefront } from './storefront.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -107,7 +108,16 @@ app.get('/api/authorizations', (_req, res) => {
   res.json(authz.list(50));
 });
 
-app.get(['/api/jwks', '/.well-known/jwks.json'], (_req, res) => {
+const storefront = createStorefront(config.storefront, payments);
+app.use('/api/shop', storefront.routers.shop);
+app.use('/api/merchant', storefront.routers.merchant);
+app.use('/api/bank', storefront.routers.bank);
+app.use('/api/demo', storefront.routers.demo);
+app.get('/.well-known/jwks.json', (_req, res) => {
+  res.json(storefront.bank.jwks());
+});
+
+app.get('/api/jwks', (_req, res) => {
   res.json(authz.jwks());
 });
 

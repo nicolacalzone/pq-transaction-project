@@ -8,6 +8,8 @@ Workspace for a one-day fintech hackathon (Saturday 2026-12-05, Milan, CET). The
 
 **Chosen concept: "Mandato"** (working name). An AI agent shops and pays on the user's behalf, but only inside a **signed mandate** (spending caps, allowed categories and merchants, expiry). A **rules engine** checks each payment intent against the mandate, scores risk, and decides: pay automatically, ask the user to confirm (OTP), or block. Every decision goes into an **append-only, hash-chained authorization log** that answers "who authorised this payment, and on what basis?". Payments go through the **Open Bank Project (OBP) sandbox**, with a local mock bank (SQLite-backed) as fallback.
 
+**Demo pivot (2026-12-05): quantum-safe payment receipts.** A fake shop (brain.rot, Tung Tung Tung Sahur figures and plush) is paid through the bank; the bank signs a "payment succeeded" receipt JWT; the merchant verifies it against the bank's JWKS and ships. An attacker console factors the bank's (toy) RSA key and forges receipts; the bank switches live from RSA to a post-quantum signature (classical → hybrid → pq-only) and the forgery starts failing at the merchant. Screens: `#/shop`, `#/merchant`, `#/bank` (old banking UI at `#/banking`). See `notes/decisions.md`.
+
 **Current status:** banking UI slice built. **Stack decided (2026-12-05):** TypeScript everywhere: `backend/` is Node + Express 5, `frontend/` is React 19 + Vite. See `notes/decisions.md`. Payment authorizations are signed JWTs (RS256 or ML-DSA-65, switchable live) shown in a token panel. Rules engine, agent, mandate and hash-chained log are not built yet.
 
 ## Repository layout
@@ -20,6 +22,9 @@ docs/
   guides/obp-sandbox-guide.md   Step-by-step OBP sandbox setup: account, consumer key, Direct Login, payments
   pitch/demo-script-7min.md     Timed 7-minute demo outline, criteria coverage, plan B checklist
 backend/                        Express + TS API (src/payments: PaymentsClient interface, obp.ts, mock.ts; src/authz: signed payment-authorization JWTs, JWKS, signing policy)
+                                src/seal: signing-algorithm registry (toy RS256, ML-DSA-44/65/87, SLH-DSA), JWS, keyring
+                                src/bank, src/merchant, src/shop: storefront demo services + routers, composed in src/storefront.ts
+frontend/src/storefront/        Shop (with attacker console), merchant dashboard, bank crypto console
 frontend/                       React + Vite + TS banking UI; /api proxied to the backend in dev
 src/                            Unused for now (app code lives in backend/ and frontend/)
 scripts/                        Helper scripts: OBP smoke tests, seeding, demo reset
