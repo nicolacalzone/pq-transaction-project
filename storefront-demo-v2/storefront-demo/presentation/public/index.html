@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payments run on assumptions — Storefront</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="">
+<div class="deck">
+  <div class="stage" id="stage">
+
+    <section class="slide" data-slide="0">
+      <div class="content cover">
+        <h1>Online payments rely on <em>cryptography</em></h1>
+        <p class="cover-project"></p>
+      </div>
+      <footer><span>01 / 10</span></footer>
+    </section>
+
+    <section class="slide active" data-slide="1">
+      <div class="content">
+        <h1 class="evidence-title">However, in modern times, assumptions <em>break</em></h1>
+        <p class="lede evidence-lede"></p>
+        <div class="evidence-grid">
+          <article class="evidence-card">
+            <div class="source">NSA Cybersecurity Advisory · 2 Dec 2026</div>
+            <h2>NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems</h2>
+            <blockquote></blockquote>
+          </article>
+          <article class="evidence-card">
+            <div class="source">Joint statement · 2 Dec 2026</div>
+            <h2>Joint statement on transition to post-quantum cryptography</h2>
+            <p class="signatories">Amazon · Anthropic · Apple · Cloudflare · Google · Meta · Microsoft · OpenAI · Oracle</p>
+            <blockquote></blockquote>
+          </article>
+        </div>
+        <figure class="evidence-band">
+          <img src="/media/nsa-advisory.png" alt="NSA advisory: Immediate Actions to Push Toward Post-Quantum">
+          <figcaption>
+            <span></span>
+            <p class="evidence-note"></p>
+          </figcaption>
+        </figure>
+      </div>
+      <footer><span>02 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="content">
+        <h1>The store trusts what the bank sends</h1>
+        <p class="lede">The bank sends a signed confirmation that the store validates</p>
+        <div class="flow">
+          <div><span class="who">You</span><span class="what">pay <span class="amount">€250</span></span></div>
+          <div><span class="who">brainrot.store</span><span class="what">ships the migration</span></div>
+          <div><span class="who">SamBank</span><span class="what">moves money</span></div>
+        </div>
+        <div class="demo-row">
+          <button id="pay" class="action">Run the payment</button>
+          <button id="reset-store" class="action ghost">Reset</button>
+          <span id="pay-result" class="result"></span>
+        </div>
+      </div>
+      <footer><span>03 / 10</span></footer>
+    </section>
+
+    <section class="slide arch-slide" data-slide="3">
+      <div class="content">
+        <h1>One payment, <em>three planes</em>.</h1>
+        <p class="lede">The browser talks to the store. The store talks to the bank. Only the two servers change.</p>
+        <figure class="arch-figure">
+          <img src="/media/architecture.png" alt="Architecture: brainrot.store merchant plane, Stripe test mode, and the SamBank bank plane with the signed receipt path">
+        </figure>
+      </div>
+      <footer><span>04 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="content">
+        <h1>The bank signs every <em>confirmation</em>.</h1>
+        <p class="lede">Its secret key signs. Its public key lets anyone check.</p>
+        <div class="split">
+          <div class="copy">
+            <div class="equation"><span class="pub">n</span> = p × q</div>
+            <div class="notes">
+              <div class="note"><span class="label">Public</span><div class="value">n, one huge number</div></div>
+              <div class="note"><span class="label">Secret</span><div class="value">p and q, the two primes behind it</div></div>
+            </div>
+            <div class="seal-demo" id="seal-demo">
+              <span class="seal-token">pay €250</span>
+              <span class="seal-note">signed with the secret key</span>
+              <span class="seal-mark">checked with the public key</span>
+            </div>
+            <div class="demo-row">
+              <button id="replay-seal" class="action ghost">Replay</button>
+            </div>
+          </div>
+          <div class="visual" id="seal-visual"></div>
+        </div>
+      </div>
+      <footer><span>05 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="content">
+        <h1>Split n, and you can <em>sign</em>.</h1>
+        <p class="lede">Find the two primes behind the public number. That’s the secret key.</p>
+        <div class="split">
+          <div class="copy">
+            <div class="steps vertical">
+              <div class="step"><span class="n">01</span><div><div class="t">Download the public key</div><div class="d">Anyone can.</div></div></div>
+              <div class="step"><span class="n">02</span><div><div class="t">Split n into p × q</div><div class="d">That rebuilds the secret key.</div></div></div>
+              <div class="step"><span class="n">03</span><div><div class="t">Sign anything</div><div class="d">“Payment succeeded”, for example.</div></div></div>
+            </div>
+            <p class="punch">The store ships. <b>The bank moves nothing.</b></p>
+            <p class="evidence">Toy 80-bit key, so it splits live. Same steps as RSA-2048, which nobody has publicly split.</p>
+            <div class="demo-row">
+              <button id="forge" class="action">Factor &amp; forge</button>
+              <button id="send-forged" class="action" disabled="">Send forged signature</button>
+              <span id="forge-result" class="result"></span>
+            </div>
+          </div>
+          <div class="visual" id="break-visual"></div>
+        </div>
+      </div>
+      <footer><span>06 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="6">
+      <div class="content">
+        <h1>Swap it without <em>stopping payments</em>.</h1>
+        <p class="lede">The rollout plan: four steps, each reversible.</p>
+        <div class="split">
+          <div class="copy">
+            <div class="phases">
+              <div class="phase"><span class="num">01</span><div><div class="name">Double-lock the connection</div><div class="desc">Classical and post-quantum key exchange together.</div></div></div>
+              <div class="phase"><span class="num">02</span><div><div class="name">Re-lock stored keys</div><div class="desc">New wrapper. The data inside stays.</div></div></div>
+              <div class="phase"><span class="num">03</span><div><div class="name">Sign twice</div><div class="desc">Classical and post-quantum on every message.</div></div></div>
+              <div class="phase"><span class="num">04</span><div><div class="name">Fence off old banks</div><div class="desc">RSA-only banks go through one gateway.</div></div></div>
+            </div>
+            <p class="invariant">Goal: no payment dropped</p>
+          </div>
+          <div class="visual" id="migration-visual"></div>
+        </div>
+      </div>
+      <footer><span>07 / 10</span></footer>
+    </section>
+
+    <section class="slide flag-slide" data-slide="7">
+      <div class="content">
+        <h1 class="compact">One switch per system: <em>old, both, new</em>.</h1>
+        <p class="lede">No big-bang deploy. The bank adds the new signature, the merchant requires it, then the old key retires.</p>
+        <div class="flag-split">
+          <div class="copy">
+            <div class="phase-switch" role="group" aria-label="Migration phase">
+              <span class="switch-thumb" id="switch-thumb"></span>
+              <button class="switch-stop" data-flag-mode="rs256"><b>Old</b><span>RS256 only</span></button>
+              <button class="switch-stop" data-flag-mode="hybrid"><b>Hybrid</b><span>both required</span></button>
+              <button class="switch-stop" data-flag-mode="es256"><b>New</b><span>ES256 only</span></button>
+            </div>
+            <div class="flag-table">
+              <div class="flag-row head"><span>System</span><span>Flag</span><span>Accepts</span></div>
+              <div class="flag-row"><span class="flag-sys">Connection</span><span class="flag-code">tls.hybrid = on</span><span class="flag-accepts">X25519 + ML-KEM-768</span></div>
+              <div class="flag-row"><span class="flag-sys">Stored keys</span><span class="flag-code">vault.kek = dual</span><span class="flag-accepts">write ML-KEM, unwrap RSA</span></div>
+              <div class="flag-row"><span class="flag-sys">Store messages</span><span class="flag-code">webhooks.verify = both</span><span class="flag-accepts">ECDSA and ML-DSA, both</span></div>
+              <div class="flag-row"><span class="flag-sys">Payment confirmations</span><span class="flag-code">tokens.verify = both</span><span class="flag-accepts">bank signs RS256 + ML-DSA, merchant requires both</span></div>
+              <div class="flag-row"><span class="flag-sys">Old banks</span><span class="flag-code">legacy.gateway = on</span><span class="flag-accepts">RSA peers re-signed post-quantum</span></div>
+            </div>
+          </div>
+          <div class="flag-side">
+            <div class="visual" id="flag-visual"></div>
+            <pre class="flag-snippet">// bank: sign with both keys
+receipt = sign(rsaKey, claims)
+        + sign(pqKey, claims)
+
+// merchant: require both
+ok = verify(receipt.rsa, rsaKey)
+  &amp;&amp; verify(receipt.pq, pqKey)</pre>
+          </div>
+        </div>
+        <p class="flag-window"><b>Both, never either.</b> Hybrid holds only when both servers are updated: the bank must add the post-quantum signature, and the merchant must require it. Update one side and the guarantee is gone — a bank that still signs RSA alone gives the merchant nothing new to check, and a merchant that still accepts RSA alone ships on a broken key. A forged RSA receipt has no post-quantum half, so it fails.</p>
+        <div class="demo-row">
+          <button id="test-seal" class="action">Send a forged RS256 receipt</button>
+          <span id="flag-result" class="result"></span>
+        </div>
+      </div>
+      <footer><span>08 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="8">
+      <div class="content">
+        <h1>The algorithm is the <em>easy part</em>.</h1>
+        <p class="lede">Swapping the algorithm is one line of code. Finding every key is the work.</p>
+        <div class="split">
+          <div class="copy">
+            <div class="phases">
+              <div class="phase"><span class="num">01</span><div><div class="name">List</div><div class="desc">Every key, and who checks it.</div></div></div>
+              <div class="phase"><span class="num">02</span><div><div class="name">Publish both</div><div class="desc">Old and new public keys side by side.</div></div></div>
+              <div class="phase"><span class="num">03</span><div><div class="name">Retire</div><div class="desc">Remove the old key once the data shows nobody uses it.</div></div></div>
+            </div>
+            <p class="invariant">Find every key. Then retire it.</p>
+            <div class="jwks-block">
+              <div><span>before</span><code>{ kty: RSA, alg: RS256 }</code></div>
+              <div><span>dual</span><code>{ RSA RS256 } + { EC ES256 }</code></div>
+              <div><span>after</span><code>{ EC ES256 }</code></div>
+            </div>
+          </div>
+          <div class="visual" id="provider-visual"></div>
+        </div>
+      </div>
+      <footer><span>09 / 10</span></footer>
+    </section>
+
+    <section class="slide" data-slide="9">
+      <div class="content">
+        <h1>Be ready to <em>change again</em>.</h1>
+        <div class="closing-split">
+          <div class="closing-lines">
+            <p>Nobody knows which algorithm falls next. Not even the one we moved to.</p>
+            <p>The next break may be a new idea, not a quantum computer.</p>
+            <p>Crypto-agility: rotate the algorithm the way you rotate a key.</p>
+            <p class="invariant">Change the signature, not the payment.</p>
+          </div>
+          <div class="visual" id="closing-visual"></div>
+        </div>
+      </div>
+      <footer><span>10 / 10</span></footer>
+    </section>
+
+  </div>
+
+  <nav class="nav" aria-label="Deck navigation">
+    <button id="prev" type="button">Prev</button>
+    <span id="counter">2 / 9</span>
+    <button id="next" type="button">Next</button>
+  </nav>
+</div>
+<script type="module" src="/app.js"></script>
+
+
+</body></html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Signed payment receipts: peer review</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="deck.css" />
+</head>
+<body>
+<div class="deck">
+  <div class="stage" id="stage">
+
+    <section class="slide active">
+      <div class="content">
+        <h1 class="compact">The store ships when the bank says <em>paid</em>.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">The bank signs a receipt. The merchant checks it, then ships.</p>
+            <div class="steps vertical">
+              <div class="step"><span class="n">01</span><div><div class="t">Shop asks the bank to pay</div><div class="d">Giulia checks out on brainrot.store.</div></div></div>
+              <div class="step"><span class="n">02</span><div><div class="t">Bank moves money, signs a receipt</div><div class="d">“Payment succeeded”, signed with its secret key.</div></div></div>
+              <div class="step"><span class="n">03</span><div><div class="t">Merchant checks, then ships</div><div class="d">Against the bank’s published public key.</div></div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/a-shop.webp" alt="brainrot.store catalogue with four figures" style="--shot-max:420px" />
+              <figcaption class="cap">The demo shop.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>01 / 08</span><span>Signed payment receipts</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1 class="compact">A real purchase, <em>checked</em> before it ships.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">Giulia pays €49.90. The merchant checks the bank’s receipt.</p>
+            <div class="kpis">
+              <div class="kpi"><div class="kpi-v">€49.90</div><div class="kpi-l">paid</div></div>
+              <div class="kpi"><div class="kpi-v good">11/11</div><div class="kpi-l">checks pass</div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/b-confirmed-clean.png" alt="Order ORD-1001 confirmed" style="--shot-max:420px" />
+              <figcaption class="cap">ORD-1001 confirmed. Money received, goods shipped.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>02 / 08</span><span>A real purchase</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1 class="compact">Factor the key, and you can <em class="bad">sign</em>.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">The attacker takes the bank’s public RSA key and computes the secret one.</p>
+            <div class="steps vertical">
+              <div class="step"><span class="n">01</span><div><div class="t">Download the public key</div><div class="d">Anyone can.</div></div></div>
+              <div class="step"><span class="n">02</span><div><div class="t">Split n into p × q</div><div class="d">That rebuilds the secret key.</div></div></div>
+              <div class="step"><span class="n">03</span><div><div class="t">Sign a fake receipt</div><div class="d">“Payment succeeded”, €189.00.</div></div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/c-attacker-log-clean.png" alt="Attacker console log with the recovered n, p, q and d" style="--shot-max:460px" />
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>03 / 08</span><span>The attack</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1>The forgery <em class="bad">passes</em>.</h1>
+        <p class="lede">Valid signature, no money. The goods ship anyway.</p>
+        <div class="shots">
+          <figure><img class="shot" src="screenshots/c-merchant-verdict.webp" alt="Merchant verdict: valid signature, but no money" style="--shot-max:140px" /></figure>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-v bad">€189.00</div><div class="kpi-l">shipped</div></div>
+          <div class="kpi"><div class="kpi-v bad">€0.00</div><div class="kpi-l">received</div></div>
+        </div>
+      </div>
+      <footer><span>04 / 08</span><span>The forgery passes</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1 class="compact">Swap the signature without <em>stopping payments</em>.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">One switch at the bank. New receipts use a new algorithm (ML-DSA-65).</p>
+            <div class="phases">
+              <div class="phase"><span class="num">01</span><div><div class="name">New receipts</div><div class="desc">Signed with the new algorithm.</div></div></div>
+              <div class="phase"><span class="num">02</span><div><div class="name">Old RSA receipts</div><div class="desc">Honoured only if on the bank’s signed list.</div></div></div>
+              <div class="phase"><span class="num">03</span><div><div class="name">Merchants</div><div class="desc">No code change: they read the bank’s published keys.</div></div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/d-bank-keys.webp" alt="Bank published keys: RS256 and ML-DSA-65, plus the signed list of pre-switch receipts" style="--shot-max:440px" />
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>05 / 08</span><span>The switch</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1 class="compact">Same forgery, now <em class="good">rejected</em>.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">The RSA signature still checks out. The receipt is not on the bank’s list.</p>
+            <div class="kpis">
+              <div class="kpi"><div class="kpi-v bad">1</div><div class="kpi-l">check fails</div></div>
+              <div class="kpi"><div class="kpi-v good">€0</div><div class="kpi-l">shipped</div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/f-merchant-checks.webp" alt="Merchant checks: issued-before-switch check fails" style="--shot-max:440px" />
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>06 / 08</span><span>Forgery rejected</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1 class="compact">Old receipts <em class="good">hold</em>. Forgeries fail.</h1>
+        <div class="split shot-right">
+          <div class="copy">
+            <p class="lede">The merchant re-checks every stored receipt against today’s bank keys.</p>
+            <div class="phases">
+              <div class="phase"><span class="num">✓</span><div><div class="name">ORD-1001, ORD-1003</div><div class="desc">Still valid.</div></div></div>
+              <div class="phase"><span class="num">✗</span><div><div class="name">ORD-1002, ORD-1004</div><div class="desc">Not valid now. The earlier €189 loss is flagged.</div></div></div>
+            </div>
+          </div>
+          <div class="visual">
+            <figure>
+              <img class="shot" src="screenshots/g-merchant-list-clean.png" alt="Merchant receipt list after re-check" style="--shot-max:480px" />
+            </figure>
+          </div>
+        </div>
+      </div>
+      <footer><span>07 / 08</span><span>Re-check</span></footer>
+    </section>
+
+    <section class="slide">
+      <div class="content">
+        <h1>Follow the <em>money</em>.</h1>
+        <p class="lede">Only real payments moved money. One forgery, before the switch, cost €189.</p>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-v good">€124.80</div><div class="kpi-l">really paid to the shop</div></div>
+          <div class="kpi"><div class="kpi-v">€313.80</div><div class="kpi-l">shipped on receipts</div></div>
+          <div class="kpi"><div class="kpi-v bad">€189.00</div><div class="kpi-l">lost before the switch</div></div>
+        </div>
+        <p class="invariant" style="margin-top:44px">Change the signature, not the payment.</p>
+        <p class="evidence">Toy 80-bit RSA key so it factors live; real RSA-2048 is not broken today. Mock bank. Signature library is an unaudited proof of concept.</p>
+      </div>
+      <footer><span>08 / 08</span><span>Thank you</span></footer>
+    </section>
+
+  </div>
+
+  <nav class="nav" aria-label="Deck navigation">
+    <button id="prev" type="button">Prev</button>
+    <span id="counter">1 / 8</span>
+    <button id="next" type="button">Next</button>
+  </nav>
+</div>
+<script src="deck.js"></script>
+</body>
+</html>
