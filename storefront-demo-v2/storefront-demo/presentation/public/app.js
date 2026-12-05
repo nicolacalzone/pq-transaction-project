@@ -210,12 +210,12 @@ function applyFlagMode(mode) {
   }
   const result = document.getElementById('flag-result');
   if (result) {
-    result.textContent = `policy: ${mode.toUpperCase()} · ${
+    result.textContent = `policy: ${
       mode === 'rs256'
-        ? 'old seal only'
+        ? 'old · RS256 only'
         : mode === 'hybrid'
-          ? 'RS256 + ES256 accepted'
-          : 'old seal rejected'
+          ? 'transition · RS256 or ES256 accepted'
+          : 'new · ES256 only, old signature rejected'
     }`;
   }
   if (scenes[4]) scenes[4].setMode(mode);
@@ -281,7 +281,7 @@ async function testOldSeal() {
     const accepted = payload.verification.accepted;
     if (scenes[4]) scenes[4].setResult(accepted);
     result.textContent = accepted
-      ? 'Accepted — the old seal still verifies. The bank moved €0.00.'
+      ? 'Accepted — the old signature still verifies. The bank moved €0.00.'
       : `Rejected — ${payload.verification.reason}`;
   } catch (error) {
     result.textContent = `test failed: ${error.message}`;

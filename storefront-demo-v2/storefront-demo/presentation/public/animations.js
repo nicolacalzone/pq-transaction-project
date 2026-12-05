@@ -348,7 +348,7 @@ class SealScene extends Scene {
         width: 1.5,
         alpha: sign,
       });
-      text(ctx, 'sealed', tokenX + 74, tokenY + 17, { size: 9, mono: true, color: ACCENT, alpha: sign });
+      text(ctx, 'signed', tokenX + 74, tokenY + 17, { size: 9, mono: true, color: ACCENT, alpha: sign });
     }
     burst(ctx, tokenX + 74, tokenY + 17, clamp01((t - 4.6) / 0.6), ACCENT, 14, 44);
     if (verify > 0) {
@@ -823,7 +823,7 @@ class ClosingScene extends Scene {
     ctx.restore();
 
     ring(ctx, cx, cy, radius - 26, LINE, 1, 0.5);
-    token(ctx, cx - 34, cy - 16, 68, 32, 'seal', {
+    token(ctx, cx - 34, cy - 16, 68, 32, 'sig', {
       stroke: progress < 0.5 ? ACCENT : GOLD,
     });
 
