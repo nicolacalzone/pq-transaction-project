@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import './storefront/storefront.css';
 import { App } from './app';
 import { BankConsole } from './storefront/bank-console';
 import { MerchantPage } from './storefront/merchant-page';
 import { ShopPage } from './storefront/shop-page';
 import { ScreenNav } from './storefront/shared';
-import './storefront/storefront.css';
 
 const useHash = () => {
   const [hash, setHash] = useState(() => window.location.hash || '#/');

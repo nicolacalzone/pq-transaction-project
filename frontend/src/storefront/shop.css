@@ -129,44 +129,7 @@
   font-weight: 600;
 }
 
-.sf-shop-hero {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 48px 32px 64px;
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 64px;
-  align-items: center;
-}
-.sf-shop-hero h1 {
-  max-width: 16ch;
-  margin: 0;
-  font-size: clamp(2.25rem, 3.6vw, 3rem);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-.sf-shop-hero-copy > p:first-of-type {
-  max-width: 46ch;
-  margin: 16px 0 32px;
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--s-ink-2);
-}
-.sf-shop-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.sf-shop-hero-copy .sf-shop-fine { margin: 24px 0 0; }
-.sf-shop-hero-media {
-  justify-self: end;
-  width: 100%;
-  max-width: 480px;
-  aspect-ratio: 4 / 5;
-  border-radius: var(--s-r-lg);
-  overflow: hidden;
-  background: var(--s-sunken);
-}
-.sf-shop-hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
-
-.sf-shop-collection { padding-bottom: 64px; scroll-margin-top: 80px; }
+.sf-shop-collection { padding-top: 48px; padding-bottom: 64px; }
 .sf-shop-section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 24px; }
 .sf-shop-section-head h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
 
@@ -178,7 +141,14 @@
   border-radius: var(--s-r-md);
   overflow: hidden;
   background: var(--s-surface);
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
 }
+.sf-shop-card-media:focus-visible { outline: 2px solid var(--s-ink); outline-offset: 2px; }
 .sf-shop-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 400ms var(--s-ease); }
 .sf-shop-card-media img[src$='ttt9.jpg'] { object-fit: contain; }
 .sf-shop-card:hover .sf-shop-card-media img { transform: scale(1.03); }
@@ -402,8 +372,7 @@
 @media (max-width: 900px) {
   .sf-shop-header { padding: 0 16px; }
   .sf-shop-container { padding: 0 16px; }
-  .sf-shop-hero { grid-template-columns: 1fr; gap: 32px; padding: 32px 16px 48px; }
-  .sf-shop-hero-media { justify-self: stretch; max-width: none; aspect-ratio: 4 / 3; }
+  .sf-shop-collection { padding-top: 32px; }
   .sf-shop-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 32px 16px; }
   .sf-shop-btn { min-height: 44px; }
   .sf-shop-modal { padding: 24px; }

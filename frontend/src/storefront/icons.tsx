@@ -52,3 +52,17 @@ export const TerminalIcon = ({ size }: { size?: number }) => (
     <path d="M7 9l3 3-3 3M13 15h4" />
   </Icon>
 );
+
+export const RotateIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <path d="M4 4v4h4" />
+  </Icon>
+);
+
+export const TimerIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <circle cx="12" cy="13" r="7.5" />
+    <path d="M12 9v4l2.5 2M9.5 2.5h5" />
+  </Icon>
+);

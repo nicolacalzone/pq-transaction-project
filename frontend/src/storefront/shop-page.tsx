@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AttackerPanel } from './attacker-panel';
 import { storeApi, type CartItem } from './api';
 import { BagIcon, CheckIcon, CloseIcon, LockIcon, MinusIcon, PlusIcon, TerminalIcon } from './icons';
@@ -6,7 +6,6 @@ import { AlgBadge, CheckList, ScreenNav, TokenView, errorText, eur } from './sha
 import type { CheckoutResult, Product } from './types';
 import './shop.css';
 
-const HERO_PRODUCT_ID = 'tung-tung-tung-sahur';
 const MAX_QUANTITY = 10;
 
 type CheckoutStep =
@@ -28,13 +27,23 @@ function useEscape(onEscape: () => void) {
   }, [onEscape]);
 }
 
-function ProductCard({ product, inCart, onAdd }: { product: Product; inCart: number; onAdd: () => void }) {
+function ProductCard({
+  product,
+  inCart,
+  onAdd,
+  onBuy,
+}: {
+  product: Product;
+  inCart: number;
+  onAdd: () => void;
+  onBuy: () => void;
+}) {
   return (
     <article className="sf-shop-card">
-      <div className="sf-shop-card-media">
+      <button type="button" className="sf-shop-card-media" onClick={onBuy} aria-label={`Buy ${product.name} now`}>
         <img src={product.image} alt={product.name} loading="lazy" />
         {product.badge && <span className="sf-shop-card-tag">{product.badge}</span>}
-      </div>
+      </button>
       <div className="sf-shop-card-body">
         <div className="sf-shop-card-title">
           <h3>{product.name}</h3>
@@ -256,7 +265,6 @@ export function ShopPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [attackerOpen, setAttackerOpen] = useState(false);
-  const collectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     storeApi.products().then(setProducts, (err) => setError(errorText(err)));
@@ -275,8 +283,12 @@ export function ShopPage() {
     setQuantity(productId, quantityOf(productId) + 1);
     setCartOpen(true);
   };
+  const buyNow = (productId: string) => {
+    if (quantityOf(productId) === 0) setQuantity(productId, 1);
+    setCartOpen(false);
+    setCheckout(true);
+  };
   const count = cart.reduce((s, i) => s + i.quantity, 0);
-  const hero = products.find((p) => p.id === HERO_PRODUCT_ID) ?? products[0];
 
   return (
     <div className="sf-shop">
@@ -295,37 +307,16 @@ export function ShopPage() {
       </header>
 
       <main>
-        {hero && (
-          <section className="sf-shop-hero">
-            <div className="sf-shop-hero-copy">
-              <h1>Tung Tung Tung Sahur, now articulated.</h1>
-              <p>Seven joints, a bat that stays in his hand and the stare you already know. Printed and hand-finished in Milano.</p>
-              <div className="sf-shop-hero-actions">
-                <button className="sf-shop-btn sf-shop-btn-primary sf-shop-btn-lg" onClick={() => add(hero.id)}>
-                  Add to cart · {eur(hero.price)}
-                </button>
-                <button className="sf-shop-link" onClick={() => collectionRef.current?.scrollIntoView({ behavior: 'smooth' })}>
-                  Browse the collection
-                </button>
-              </div>
-              <p className="sf-shop-fine sf-shop-muted">Free shipping over €50 · Ships in 2 days from Milano</p>
-            </div>
-            <div className="sf-shop-hero-media">
-              <img src="/products/ttt1.jpg" alt="Tung Tung Tung Sahur articulated figure standing on a wooden fence in a field" />
-            </div>
-          </section>
-        )}
-
         {error && <div className="sf-shop-alert sf-shop-container" role="alert">{error}</div>}
 
-        <section className="sf-shop-container sf-shop-collection" ref={collectionRef} aria-labelledby="sf-collection-title">
+        <section className="sf-shop-container sf-shop-collection" aria-labelledby="sf-collection-title">
           <div className="sf-shop-section-head">
             <h2 id="sf-collection-title">The collection</h2>
             {products.length > 0 && <span className="sf-shop-muted">{products.length} pieces</span>}
           </div>
           <div className="sf-shop-grid">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} inCart={quantityOf(p.id)} onAdd={() => add(p.id)} />
+              <ProductCard key={p.id} product={p} inCart={quantityOf(p.id)} onAdd={() => add(p.id)} onBuy={() => buyNow(p.id)} />
             ))}
           </div>
         </section>

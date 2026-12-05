@@ -35,14 +35,14 @@ export function usePolling<T>(load: () => Promise<T>, intervalMs: number) {
 
 const PQ_PREFIXES = ['ML-DSA', 'SLH-DSA'];
 
-export function AlgBadge({ alg, size = 'md' }: { alg: string | null; size?: 'sm' | 'md' | 'lg' }) {
+export function AlgBadge({ alg, size = 'md', tag = true }: { alg: string | null; size?: 'sm' | 'md' | 'lg'; tag?: boolean }) {
   if (!alg) return <span className={`sf-alg sf-alg-${size} sf-alg-unknown`}>no alg</span>;
   const pq = PQ_PREFIXES.some((p) => alg.startsWith(p));
   return (
     <span className={`sf-alg sf-alg-${size} ${pq ? 'sf-alg-pq' : 'sf-alg-classic'}`} title={pq ? 'Post-quantum signature' : 'Classical signature: breakable by a quantum computer'}>
       <span className="sf-alg-dot" />
       {alg}
-      <span className="sf-alg-tag">{pq ? 'quantum-safe' : 'quantum-vulnerable'}</span>
+      {tag && <span className="sf-alg-tag">{pq ? 'quantum-safe' : 'quantum-vulnerable'}</span>}
     </span>
   );
 }
