@@ -16,14 +16,16 @@ const MODES: { id: MigrationMode; label: string; config: string; outcome: string
     forgerySafe: false,
     detail: 'Whoever factors the RSA key can forge any receipt.',
   },
-  {
-    id: 'hybrid',
-    label: 'Hybrid',
-    config: 'Signs post-quantum · JWKS: RSA + PQ',
-    outcome: 'Forged receipts still accepted',
-    forgerySafe: false,
-    detail: 'RSA stays trusted for old receipts, so forgeries pass too.',
-  },
+  // Hybrid mode is hidden from the demo UI. The backend still supports it; to restore it, uncomment this entry,
+  // set .sf-bank-track back to repeat(3, 1fr) in bank.css and restore the hybrid hint in the PQ algorithm section.
+  // {
+  //   id: 'hybrid',
+  //   label: 'Hybrid',
+  //   config: 'Signs post-quantum · JWKS: RSA + PQ',
+  //   outcome: 'Forged receipts still accepted',
+  //   forgerySafe: false,
+  //   detail: 'RSA stays trusted for old receipts, so forgeries pass too.',
+  // },
   {
     id: 'pq-only',
     label: 'Post-quantum only',
@@ -200,7 +202,7 @@ export function BankConsole() {
         <section>
           <SectionHead
             title="Post-quantum algorithm"
-            hint={policy?.mode === 'classical' ? 'Takes effect in hybrid and post-quantum modes.' : 'Swap any time. Each algorithm is a plug-in on the backend.'}
+            hint={policy?.mode === 'classical' ? 'Takes effect in post-quantum mode.' /* with hybrid: 'Takes effect in hybrid and post-quantum modes.' */ : 'Swap any time. Each algorithm is a plug-in on the backend.'}
           />
           <div className="sf-bank-picker" role="radiogroup" aria-label="Post-quantum algorithm">
             {PQ_ALGORITHMS.map((id) => {

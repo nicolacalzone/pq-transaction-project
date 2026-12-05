@@ -88,7 +88,7 @@
   background: var(--b-surface);
   overflow: hidden;
 }
-.sf-bank-track { grid-template-columns: repeat(3, 1fr); }
+.sf-bank-track { grid-template-columns: repeat(2, 1fr); } /* repeat(3, 1fr) when the hybrid mode is shown */
 .sf-bank-picker { grid-template-columns: repeat(4, 1fr); }
 
 .sf-bank-step,
