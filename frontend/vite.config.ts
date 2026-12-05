@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api': `http://localhost:${env.BACKEND_PORT || 4000}`,
+        '/.well-known': `http://localhost:${env.BACKEND_PORT || 4000}`,
       },
     },
   };

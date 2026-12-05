@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { authz, isSigningAlg, type ApprovedBy } from './authz/index.js';
 import { config, repoRoot } from './config.js';
-import { payments, PaymentsError, type AccountRef } from './payments/index.js';
+import { payments, PaymentsError, type AccountRef, type PaymentRequest } from './payments/index.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -24,6 +25,16 @@ function id(value: unknown, field: string): string {
     bad(`${field} "${value.slice(0, 40)}" is not a valid ID: use letters, digits and . _ - : @ only (no spaces), e.g. test-bank`);
   }
   return value;
+}
+
+/** Signs the payment authorization once a payment completes. Never fails the payment itself. */
+function authorize(request: PaymentRequest, approvedBy: ApprovedBy) {
+  if (request.status !== 'COMPLETED') return;
+  try {
+    authz.issue(request, approvedBy, payments.name);
+  } catch (err) {
+    console.error('Could not issue the payment authorization:', err);
+  }
 }
 
 function accountRef(req: Request): AccountRef {
@@ -71,6 +82,7 @@ app.post('/api/accounts/:bankId/:accountId/payments', async (req, res) => {
     value: { currency, amount },
     description: description || 'Payment',
   });
+  authorize(result, 'auto');
   res.status(201).json(result);
 });
 
@@ -79,14 +91,34 @@ app.post('/api/accounts/:bankId/:accountId/payments/:requestId/challenge', async
   const body = req.body ?? {};
   const answer = typeof body.answer === 'string' ? body.answer.trim() : '';
   if (!answer || answer.length > 32) bad('answer is required');
-  res.json(
-    await payments.answerChallenge({
-      ...ref,
-      requestId: id(req.params.requestId, 'requestId'),
-      challengeId: id(body.challengeId, 'challengeId'),
-      answer,
-    }),
-  );
+  const result = await payments.answerChallenge({
+    ...ref,
+    requestId: id(req.params.requestId, 'requestId'),
+    challengeId: id(body.challengeId, 'challengeId'),
+    answer,
+  });
+  authorize(result, 'otp');
+  res.json(result);
+});
+
+// ---- payment authorizations (signed JWTs) and the signing policy ---------------
+
+app.get('/api/authorizations', (_req, res) => {
+  res.json(authz.list(50));
+});
+
+app.get(['/api/jwks', '/.well-known/jwks.json'], (_req, res) => {
+  res.json(authz.jwks());
+});
+
+app.get('/api/crypto-policy', (_req, res) => {
+  res.json(authz.getPolicy());
+});
+
+app.put('/api/crypto-policy', (req, res) => {
+  const active = (req.body ?? {}).active;
+  if (!isSigningAlg(active)) bad(`active must be one of: ${authz.getPolicy().available.join(', ')}`);
+  res.json(authz.setPolicy(active));
 });
 
 app.use('/api', (_req, res) => {

@@ -16,13 +16,25 @@ interface Props {
   payeeName: (ref: AccountRef | null) => string;
   onClose: () => void;
   onChanged: () => void;
+  /** Opens the token panel on this payment's signed authorization. */
+  onViewToken?: (requestId: string) => void;
 }
 
 const AMOUNT_RE = /^\d{1,9}(\.\d{1,2})?$/;
 /** Same rule as the backend's ID check (OBP bank and account IDs). */
 const ID_RE = /^[A-Za-z0-9._:@-]{1,128}$/;
 
-export function PaymentDrawer({ accounts, initialFromKey, recentPayees, backend, pending, payeeName, onClose, onChanged }: Props) {
+export function PaymentDrawer({
+  accounts,
+  initialFromKey,
+  recentPayees,
+  backend,
+  pending,
+  payeeName,
+  onClose,
+  onChanged,
+  onViewToken,
+}: Props) {
   const [step, setStep] = useState<Step>(pending ? 'otp' : 'form');
   const [fromKey, setFromKey] = useState(pending ? refKey(pending.from) : initialFromKey);
   const [mode, setMode] = useState<'saved' | 'new'>('saved');
@@ -429,6 +441,11 @@ export function PaymentDrawer({ accounts, initialFromKey, recentPayees, backend,
               )}
             </dl>
             <div className="drawer-actions">
+              {onViewToken && request.status === 'COMPLETED' && (
+                <button type="button" className="btn btn-ghost" onClick={() => onViewToken(request.id)}>
+                  View signed token
+                </button>
+              )}
               <button type="button" className="btn btn-primary wide" onClick={onClose}>
                 Done
               </button>

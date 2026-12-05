@@ -1,4 +1,15 @@
-import type { Account, AccountRef, BackendStatus, Bank, PaymentRequest, Transaction } from './types';
+import type {
+  Account,
+  AccountRef,
+  Authorization,
+  BackendStatus,
+  Bank,
+  CryptoPolicy,
+  Jwks,
+  PaymentRequest,
+  SigningAlg,
+  Transaction,
+} from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -53,4 +64,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ challengeId, answer }),
     }),
+  authorizations: () => request<Authorization[]>('/authorizations'),
+  jwks: () => request<Jwks>('/jwks'),
+  cryptoPolicy: () => request<CryptoPolicy>('/crypto-policy'),
+  setCryptoPolicy: (active: SigningAlg) => request<CryptoPolicy>('/crypto-policy', { method: 'PUT', body: JSON.stringify({ active }) }),
 };

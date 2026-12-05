@@ -8,7 +8,7 @@ Workspace for a one-day fintech hackathon (Saturday 2026-12-05, Milan, CET). The
 
 **Chosen concept: "Mandato"** (working name). An AI agent shops and pays on the user's behalf, but only inside a **signed mandate** (spending caps, allowed categories and merchants, expiry). A **rules engine** checks each payment intent against the mandate, scores risk, and decides: pay automatically, ask the user to confirm (OTP), or block. Every decision goes into an **append-only, hash-chained authorization log** that answers "who authorised this payment, and on what basis?". Payments go through the **Open Bank Project (OBP) sandbox**, with a local mock bank (SQLite-backed) as fallback.
 
-**Current status:** banking UI slice built. **Stack decided (2026-12-05):** TypeScript everywhere: `backend/` is Node + Express 5, `frontend/` is React 19 + Vite. See `notes/decisions.md`. Rules engine, agent, mandate and authorization log are not built yet.
+**Current status:** banking UI slice built. **Stack decided (2026-12-05):** TypeScript everywhere: `backend/` is Node + Express 5, `frontend/` is React 19 + Vite. See `notes/decisions.md`. Payment authorizations are signed JWTs (RS256 or ML-DSA-65, switchable live) shown in a token panel. Rules engine, agent, mandate and hash-chained log are not built yet.
 
 ## Repository layout
 
@@ -19,7 +19,7 @@ docs/
   concept/obp-post-quantum-cyber-hackathon-ideas.md  Alternative idea pool: PQC, agentic AI, DORA concepts on OBP (not chosen)
   guides/obp-sandbox-guide.md   Step-by-step OBP sandbox setup: account, consumer key, Direct Login, payments
   pitch/demo-script-7min.md     Timed 7-minute demo outline, criteria coverage, plan B checklist
-backend/                        Express + TS API (src/payments: PaymentsClient interface, obp.ts, mock.ts)
+backend/                        Express + TS API (src/payments: PaymentsClient interface, obp.ts, mock.ts; src/authz: signed payment-authorization JWTs, JWKS, signing policy)
 frontend/                       React + Vite + TS banking UI; /api proxied to the backend in dev
 src/                            Unused for now (app code lives in backend/ and frontend/)
 scripts/                        Helper scripts: OBP smoke tests, seeding, demo reset
@@ -76,7 +76,7 @@ Risk outcome: low → pay and notify; medium → readable summary + OTP; high or
 - `npm run setup`: install root, backend and frontend deps
 - `npm run dev` / `npm run dev:mock`: backend :4000 + frontend :5173 (mock forces `PAYMENTS_BACKEND=mock`)
 - `npm run typecheck`, `npm run build`, `npm start` (serves `frontend/dist` from the backend)
-- `npm run db:reset`: delete the mock bank SQLite file (stop the backend first); the next start re-seeds the demo data
+- `npm run db:reset`: delete the mock bank and authz SQLite files (stop the backend first); the next start re-seeds the demo data and generates new signing keys
 
 ## Conventions
 

@@ -73,3 +73,47 @@ export interface Payee {
   accountId: string;
   kind: 'own' | 'recent';
 }
+
+// ---- payment authorizations (mirror of backend/src/authz) -----------------
+
+export type SigningAlg = 'RS256' | 'ML-DSA-65';
+
+/** A signed JWT issued by the backend when a payment completes. */
+export interface Authorization {
+  id: string;
+  requestId: string;
+  transactionId: string | null;
+  alg: SigningAlg;
+  kid: string;
+  token: string;
+  issuedAt: string;
+}
+
+export interface CryptoPolicy {
+  active: SigningAlg;
+  available: SigningAlg[];
+}
+
+export interface RsaPublicJwk {
+  kty: 'RSA';
+  kid: string;
+  alg: 'RS256';
+  use: 'sig';
+  n: string;
+  e: string;
+}
+
+/** ML-DSA public key in the IETF JOSE draft format (kty "AKP", base64url "pub"). */
+export interface AkpPublicJwk {
+  kty: 'AKP';
+  kid: string;
+  alg: 'ML-DSA-65';
+  use: 'sig';
+  pub: string;
+}
+
+export type PublicJwk = RsaPublicJwk | AkpPublicJwk;
+
+export interface Jwks {
+  keys: PublicJwk[];
+}

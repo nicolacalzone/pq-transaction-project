@@ -49,6 +49,12 @@ export const config = {
     // SQLite file holding the mock bank's state; relative paths are from the repo root.
     dbPath: dbPath(env('MOCK_DB_PATH', 'data/mock-bank.sqlite')),
   },
+  authz: {
+    // Signing keys, the active signing policy and issued payment-authorization tokens.
+    dbPath: dbPath(env('AUTHZ_DB_PATH', 'data/authz.sqlite')),
+    // Algorithm used until someone switches it from the token panel: RS256 | ML-DSA-65.
+    defaultAlg: env('AUTHZ_DEFAULT_ALG', 'RS256') === 'ML-DSA-65' ? ('ML-DSA-65' as const) : ('RS256' as const),
+  },
 };
 
 export type ObpConfig = typeof config.obp;

@@ -55,4 +55,17 @@ The mock bank keeps its state (balances, transactions, payment requests) in SQLi
 | `POST /api/accounts/:bank/:acc/payments` | `POST .../{view}/transaction-request-types/SANDBOX_TAN/transaction-requests` |
 | `POST /api/accounts/:bank/:acc/payments/:id/challenge` | `POST .../transaction-requests/{id}/challenge` |
 
+### Payment authorization tokens
+
+Every completed payment gets a signed JWT (the "receipt": who authorised it, amount, payee, `approved_by: auto | otp`). The signing algorithm is a live policy: **RS256** (classical) or **ML-DSA-65** (post-quantum, FIPS 204, via the unaudited `@noble/post-quantum`: PoC only). Both public keys stay in the JWKS, so older tokens keep verifying after a switch. Keys, policy and tokens live in `data/authz.sqlite` (`AUTHZ_DB_PATH`).
+
+In the UI, press <kbd>`</kbd> (or the **Token** button in the top bar) to open the token panel. It splits the JWT into header, payload and signature, decodes them, verifies the signature in the browser against the JWKS, switches the signing policy, and has a "Tamper with amount" button that shows verification failing.
+
+| Backend route | What it does |
+|---|---|
+| `GET /api/authorizations` | Latest 50 issued tokens |
+| `GET /api/jwks` (also `/.well-known/jwks.json`) | Public keys: RSA (RS256) and AKP (ML-DSA-65, IETF JOSE draft format) |
+| `GET /api/crypto-policy` | Active signing algorithm |
+| `PUT /api/crypto-policy` `{ "active": "RS256" \| "ML-DSA-65" }` | Switch the algorithm for new payments |
+
 Only test environments and fake data. Never commit `.env`.

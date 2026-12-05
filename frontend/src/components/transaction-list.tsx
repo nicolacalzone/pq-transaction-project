@@ -7,9 +7,12 @@ type Filter = 'all' | 'in' | 'out';
 
 interface Props {
   transactions: Transaction[] | null;
+  /** Authorization token id for a transaction, if the backend signed one. */
+  tokenFor?: (transactionId: string) => string | null;
+  onViewToken?: (authId: string) => void;
 }
 
-export function TransactionList({ transactions }: Props) {
+export function TransactionList({ transactions, tokenFor, onViewToken }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -139,6 +142,16 @@ export function TransactionList({ transactions }: Props) {
                         <dt>Balance after</dt>
                         <dd>{formatMoney(t.balanceAfter)}</dd>
                       </div>
+                      {tokenFor?.(t.id) && onViewToken && (
+                        <div>
+                          <dt>Authorization</dt>
+                          <dd>
+                            <button type="button" className="link-btn" onClick={() => onViewToken(tokenFor(t.id)!)}>
+                              View signed token
+                            </button>
+                          </dd>
+                        </div>
+                      )}
                     </dl>
                   )}
                 </li>
