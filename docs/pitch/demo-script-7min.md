@@ -1,65 +1,102 @@
-# 7-minute demo script – Hackathon
+# 7-minute pitch script
 
-Dec 4, 2026 · @nic
+Dec 5, 2026. The deck is the live HTML deck in `storefront-demo-v2/storefront-demo/presentation/` (`npm run demo`, then http://localhost:3400). Jury answers: `presentation/QA.md`. This file is what we say and click.
 
-## How to use this script
+**Problem in one line:** the store ships when the bank says "paid"; if someone can fake the bank's signature, the store ships and no money moves.
+**Solution in one line:** one switch per system (old, either, new) to change the signature without stopping payments. Change the signature, not the payment.
 
-The demo lasts 7:00 and is split into six blocks: hook, problem, solution, live demo (about half the time), trust and security, close. Each block has a time slot, what to say, what to show and the criteria it covers.
+Two speakers: **Narrator** (talks, owns the clock) and **Driver** (clicks, silent unless asked). Everything live runs on the OBP sandbox, a local Stripe mock and Seal Lab (the forgery demo service; its name isn't on the slides).
 
-The script is generic: wherever you see **[CONCEPT]**, **[USER]** or **[ACTION]**, replace it with the team's chosen idea. As a reference example I use the idea already proposed in the project: an AI agent that shops under a mandate signed by the user, with risk checks and an authorization log.
+## Timing
 
-Assumptions (to verify Saturday at 09:00, when the organizers announce the final format):
+| Time | Slide | Live action | Criteria hit |
+|---|---|---|---|
+| 0:00–0:50 | 1 · The store ships when the bank says paid | Run the payment | Relevance, execution |
+| 0:50–1:25 | 2 · The bank signs every confirmation | Animation | Clarity |
+| 1:25–3:00 | 3 · Split n, and you can sign | Factor & forge, send | Security, execution |
+| 3:00–3:40 | 4 · Swap it without stopping payments | Animation (plan) | Impact |
+| 3:40–5:20 | 5 · One switch per system: old, either, new | Old → Transition → New, test each | Execution, originality |
+| 5:20–6:00 | 6 · The algorithm is the easy part | – | Impact |
+| 6:00–6:40 | 7 · Be ready to change again | – | Originality |
+| 6:40–7:00 | Buffer | – | – |
 
-- *Assumption:* the 7 minutes include setup and screen switching, but not the jury's questions.
-- *Assumption:* there's a projector with a single shared screen and a visible timer.
-- *Assumption:* two people speak (narrator and demo driver).
-- *Assumption:* the jury weighs the five criteria equally.
+## Script
 
-## Timed outline
+### 0:00 · Slide 1: The store ships when the bank says paid
 
-The live demo takes 3:00 out of 7:00; 15 seconds are left as buffer for surprises.
+> "When you pay online, the store ships because the bank sends a signed message: payment succeeded. Let's pay."
 
-| Time | Block | What to say | What to show | Example (shopping agent) |
-| --- | --- | --- | --- | --- |
-| 0:00–0:30 | 1. Hook | A concrete scene in one sentence: [USER] wants to [ACTION] and today risks [HARM]. | Title + a single image or number. | "You give your AI assistant your card to buy train tickets. Who makes sure it doesn't buy anything else?" |
-| 0:30–1:15 | 2. Problem | Who suffers, how often, what it costs. One sourced figure. Why current solutions fall short. | 1 slide: pain + figure. | Today an agent uses the user's credentials: the bank can't tell whether the human or the AI is paying, nor within which limits. *Figure to find.* |
-| 1:15–2:00 | 3. Solution | [CONCEPT] in one sentence, then its 3 main pieces. Who it's for (user, bank, merchant). | 1 simple diagram: actors and flow. | Signed mandate (limits, merchants, expiry) + risk engine + authorization log, on the Open Bank Project sandbox. |
-| 2:00–3:00 | 4a. Demo: happy path | [USER] sets up the control and the action succeeds. Narrate what's happening while doing it. | Live app: setup + successful transaction on the sandbox. | The user signs the mandate "max €80, Trenitalia only, 7 days"; the agent buys a €45 ticket; payment approved. |
-| 3:00–4:15 | 4b. Demo: the risky case | The "wow" moment: a suspicious action is stopped or asks for confirmation, proportionately. | Same app: block or confirmation request, with a readable reason. | The agent tries to spend €300 on a new site: blocked; the user gets a notification and confirms or rejects. |
-| 4:15–5:00 | 4c. Demo: trace and control | Show who authorised what, and that the user can revoke. | Log / history + revoke button. | Log with the mandate signature, transactions, blocked attempt; mandate revoked in one click, the next payment fails. |
-| 5:00–6:15 | 5. Trust and security | How you handle consent, privacy, identity and fraud, and what's real now versus simulated. | 1 slide with 4 lines, one per topic. | Consent = signed mandate; privacy = the agent never sees the card number; identity = agent distinguished from human; fraud = risk score. |
-| 6:15–6:45 | 6. Close | Impact in one sentence, a realistic next step, what you built today. | Final slide: name, tagline, team. | "Agents will pay for us: we decide how." |
-| 6:45–7:00 | Buffer | No content: used if the demo slows down. | — | — |
+Driver: **Run the payment**. Wait for the Stripe charge and both balances.
 
-Rules for speakers:
+> "Real Stripe SDK, real settlement on the Open Bank Project sandbox. Alice paid 1,299 euros; the merchant got it.
+> This week, US and UK cyber agencies confirmed that AI labs found weaknesses in cryptography we use today. They didn't say which, and they say there's no immediate threat. So in the next three minutes we'll fake that bank message live, and then show how to change the signature without stopping a single payment."
 
-- One idea per slide, at most 4 slides besides the demo.
-- During the demo, talk about what the user sees, not about the code.
-- Always say out loud what's simulated (sandbox, fake data): the jury appreciates this more than discovering it during questions.
+### 0:50 · Slide 2: The bank signs every confirmation
 
-## Judging criteria coverage
+> "The bank signs each confirmation with a secret key. Anyone can check it with the public key.
+> With RSA, the public key contains one huge number, n. Behind it are two secret primes, p and q. Multiplying them is easy. Splitting n back apart is what's supposed to be impossible."
 
-Every criterion is covered by at least two blocks; "Security and trust" has four because it's the heart of the theme.
+### 1:25 · Slide 3: Split n, and you can sign
 
-| Criterion | Blocks covering it | What the jury must see |
-| --- | --- | --- |
-| Technical execution | 4a, 4b, 4c | A flow that works from start to finish on a sandbox (OBP or mock), with no slides in place of the product. |
-| Relevance (cyber risk + payments + commerce) | 2, 3, 4b | A real security risk tied to a payment in a shopping context. |
-| Security and trust (consent, privacy, identity, fraud) | 4a, 4b, 4c, 5 | Explicit consent, minimised data, the acting party is identifiable, checks proportionate to risk. |
-| Practical impact and originality | 1, 2, 6 | A problem that really happens and a new or simpler way to solve it. |
-| Demo clarity | All, especially 1 and 4 | The idea is clear by minute 2 and the demo tells a story with a single protagonist. |
+> "So: download the public key. Anyone can. Split n into its two primes. That rebuilds the secret key. Watch."
 
-Likely jury questions to prepare (*assumption*): what's real and what's simulated; how it would work with a real bank (PSD2 / open banking); who's liable if the agent makes a mistake; how you avoid too many false positives; how the system behaves if the agent is compromised.
+Driver: **Factor & forge**. Read the result line out loud (bits and milliseconds).
 
-## Plan B and rehearsals
+> "This is a toy 80-bit key, so it splits live. Same steps as RSA-2048, and nobody has publicly split one of those. But if someone does, this is what happens."
 
-The live demo is the most fragile part: record it as a backup video before the 15:45 submission.
+Driver: **Send forged signature**.
 
-- [ ] By 14:30: flow 4a–4c working on the sandbox, with fake data preloaded
-- [ ] By 15:15: backup demo video (about 3 minutes, no audio) saved locally
-- [ ] By 15:30: two full timed rehearsals, one using the video instead of the live demo
-- [ ] Logins already done, browser tabs already open, computer notifications off
-- [ ] If the OBP sandbox doesn't respond: switch to the local mock without commenting, then mention it in block 5
-- [ ] If you overrun at minute 5:30: cut block 5 to 3 lines and go to the close
+> "The store checks the signature. Valid. It ships 1,299 euros of goods.
+> **The store ships. The bank moves nothing.**
+> There's no payment to charge back. And every merchant trusting that key is exposed at once."
 
-The final format and submission instructions arrive Saturday at 09:00: adapt timings and plan B if they change.
+Slow down here. This is the moment the jury remembers.
+
+### 3:00 · Slide 4: Swap it without stopping payments
+
+> "So you replace RSA. But payments can't stop for a weekend. This is the rollout plan, four steps, each reversible: lock the connection with classical and post-quantum key exchange together; re-lock stored keys; sign every message twice, classical and post-quantum; send old RSA-only banks through one gateway.
+> This animation is a model. The part we built is next."
+
+### 3:40 · Slide 5: One switch per system
+
+> "No big-bang deploy. One switch, three positions."
+
+Driver, in order, reading the result line each time:
+1. **Old** → **Test the old RS256 signature**: accepted.
+   > "Old: RSA only. The forgery passes."
+2. **Transition** → test: accepted.
+   > "Transition: we accept either signature, old or new. Real payments keep working while every system catches up. But the forgery still passes. Transition is a bridge, not a destination."
+3. **New** → test: rejected.
+   > "New: new signature only. Same forgery, rejected. Payments kept settling the whole time."
+
+> "In this demo the new algorithm is ES256. The switch takes any algorithm, post-quantum included."
+
+### 5:20 · Slide 6: The algorithm is the easy part
+
+> "Swapping the algorithm is one line of code. The work is finding every key and who checks it, publishing old and new keys side by side, and retiring the old one when the data shows nobody uses it."
+
+### 6:00 · Slide 7: Be ready to change again
+
+> "Nobody knows which algorithm falls next. Not even the one we moved to.
+> The next break may be a new idea, not a quantum computer.
+> That's crypto-agility: rotate the algorithm the way you rotate a key.
+> Change the signature, not the payment. Thank you."
+
+Stop talking.
+
+## Rules for speakers
+
+- Never say "RSA is broken", or that any named algorithm is broken. Say: agencies confirm new findings; nobody outside knows which algorithms.
+- Never call the Transition position "hybrid". Hybrid means two signatures that must both verify.
+- Say "toy key" before the jury asks. Say "this animation is a model" on slide 4.
+- The thing we forge is a **payment confirmation**, not a payment instruction.
+- Banned words: seal, revolutionary, seamless, leverage, empower, cutting-edge, game-changer, unbreakable, quantum-proof.
+- At 5:00 and not past slide 5: skip slide 6.
+
+## Before 15:45
+
+- [ ] `npm run rehearse`: all five services up, bank and Seal Lab reset
+- [ ] Switch starts on **Old**; Alice at €2,500
+- [ ] Backup video: `bash scripts/record-demo.sh`, saved in `demo/recordings/`
+- [ ] Two timed rehearsals, one with the video instead of the live deck
+- [ ] Notifications off, browser full screen on :3400

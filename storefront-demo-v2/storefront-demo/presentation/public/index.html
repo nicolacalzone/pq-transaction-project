@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>A payment is an instruction — Storefront</title>
+<title>The store ships when the bank says paid — Storefront</title>
 <link rel="icon" href="data:," />
 <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -13,9 +13,9 @@
 
     <section class="slide active" data-slide="0">
       <div class="content">
-        <h1>A payment is an <em>instruction</em>.</h1>
-        <p class="lede">You click Pay. The store ships. The bank moves the money.</p>
-        <p class="evidence">2 Dec 2026 — NSA, CISA, ONCD: a valid discovery affects cryptography in use. 3 Dec — UK NCSC confirms. RSA-2048 is intact. Assume the seal is next.</p>
+        <h1>The store ships when the bank says <em>paid</em>.</h1>
+        <p class="lede">You pay. The bank sends a signed confirmation. The store ships.</p>
+        <p class="evidence">This week, US and UK cyber agencies confirmed AI labs found weaknesses in cryptography in use today. Which algorithms: not public.</p>
         <div class="flow">
           <div><span class="who">You</span><span class="what">pay <span class="amount">€1,299</span></span></div>
           <div><span class="who">Acme Store</span><span class="what">ships the watch</span></div>
@@ -27,24 +27,24 @@
           <span id="pay-result" class="result"></span>
         </div>
       </div>
-      <footer><span>01 / 07</span><span>A payment is an instruction</span></footer>
+      <footer><span>01 / 07</span><span>The store ships when the bank says paid</span></footer>
     </section>
 
     <section class="slide" data-slide="1">
       <div class="content">
-        <h1>The seal is <em>math</em>.</h1>
-        <p class="lede">RSA signs the instruction with a private key. Anyone verifies it with the public key.</p>
+        <h1>The bank signs every <em>confirmation</em>.</h1>
+        <p class="lede">Its secret key signs. Its public key lets anyone check.</p>
         <div class="split">
           <div class="copy">
             <div class="equation"><span class="pub">n</span> = p × q</div>
             <div class="notes">
-              <div class="note"><span class="label">Published</span><div class="value">n, the modulus</div></div>
-              <div class="note"><span class="label">Kept secret</span><div class="value">p and q</div></div>
+              <div class="note"><span class="label">Public</span><div class="value">n, one huge number</div></div>
+              <div class="note"><span class="label">Secret</span><div class="value">p and q, the two primes behind it</div></div>
             </div>
             <div class="seal-demo" id="seal-demo">
               <span class="seal-token">pay €1,299</span>
-              <span class="seal-note">signed with the private key</span>
-              <span class="seal-mark">verified with the public key</span>
+              <span class="seal-note">signed with the secret key</span>
+              <span class="seal-mark">checked with the public key</span>
             </div>
             <div class="demo-row">
               <button id="replay-seal" class="action ghost">Replay</button>
@@ -53,72 +53,73 @@
           <div class="visual" id="seal-visual"></div>
         </div>
       </div>
-      <footer><span>02 / 07</span><span>The seal is math</span></footer>
+      <footer><span>02 / 07</span><span>The bank signs every confirmation</span></footer>
     </section>
 
     <section class="slide" data-slide="2">
       <div class="content">
-        <h1>Factor n, and the seal is <em>yours</em>.</h1>
-        <p class="lede">The public key is enough. Recover the private key. Forge “payment succeeded”.</p>
+        <h1>Split n, and you can <em>sign</em>.</h1>
+        <p class="lede">Find the two primes behind the public number. That’s the secret key.</p>
         <div class="split">
           <div class="copy">
             <div class="steps vertical">
-              <div class="step"><span class="n">01</span><div><div class="t">Published n</div><div class="d">Read it from the JWKS.</div></div></div>
-              <div class="step"><span class="n">02</span><div><div class="t">Recovered d</div><div class="d">Factor n, invert the exponent.</div></div></div>
-              <div class="step"><span class="n">03</span><div><div class="t">Forged seal</div><div class="d">Sign any instruction you like.</div></div></div>
+              <div class="step"><span class="n">01</span><div><div class="t">Download the public key</div><div class="d">Anyone can.</div></div></div>
+              <div class="step"><span class="n">02</span><div><div class="t">Split n into p × q</div><div class="d">That rebuilds the secret key.</div></div></div>
+              <div class="step"><span class="n">03</span><div><div class="t">Sign anything</div><div class="d">“Payment succeeded”, for example.</div></div></div>
             </div>
             <p class="punch">The store ships. <b>The bank moves nothing.</b></p>
+            <p class="evidence">Toy 80-bit key, so it splits live. Same steps as RSA-2048, which nobody has publicly split.</p>
             <div class="demo-row">
               <button id="forge" class="action">Factor &amp; forge</button>
-              <button id="send-forged" class="action" disabled>Send forged seal</button>
+              <button id="send-forged" class="action" disabled>Send forged signature</button>
               <span id="forge-result" class="result"></span>
             </div>
           </div>
           <div class="visual" id="break-visual"></div>
         </div>
       </div>
-      <footer><span>03 / 07</span><span>Factor n, and the seal is yours</span></footer>
+      <footer><span>03 / 07</span><span>Split n, and you can sign</span></footer>
     </section>
 
     <section class="slide" data-slide="3">
       <div class="content">
-        <h1>Change the seal <em>in flight</em>.</h1>
-        <p class="lede">Four phases, each reversible. The payments never stop.</p>
+        <h1>Swap it without <em>stopping payments</em>.</h1>
+        <p class="lede">The rollout plan: four steps, each reversible.</p>
         <div class="split">
           <div class="copy">
             <div class="phases">
-              <div class="phase"><span class="num">01</span><div><div class="name">Braid the tunnel</div><div class="desc">X25519 and ML-KEM at the edge.</div></div></div>
-              <div class="phase"><span class="num">02</span><div><div class="name">Re-wrap the vault</div><div class="desc">Swap the RSA wrapper; the AES data stays.</div></div></div>
-              <div class="phase"><span class="num">03</span><div><div class="name">Stamp twice</div><div class="desc">ECDSA and ML-DSA on every webhook.</div></div></div>
-              <div class="phase"><span class="num">04</span><div><div class="name">Isolate the laggards</div><div class="desc">Quarantine legacy banks behind an egress proxy.</div></div></div>
+              <div class="phase"><span class="num">01</span><div><div class="name">Double-lock the connection</div><div class="desc">Classical and post-quantum key exchange together.</div></div></div>
+              <div class="phase"><span class="num">02</span><div><div class="name">Re-lock stored keys</div><div class="desc">New wrapper. The data inside stays.</div></div></div>
+              <div class="phase"><span class="num">03</span><div><div class="name">Sign twice</div><div class="desc">Classical and post-quantum on every message.</div></div></div>
+              <div class="phase"><span class="num">04</span><div><div class="name">Fence off old banks</div><div class="desc">RSA-only banks go through one gateway.</div></div></div>
             </div>
-            <p class="invariant">0 payments dropped</p>
+            <p class="invariant">Goal: no payment dropped</p>
           </div>
           <div class="visual" id="migration-visual"></div>
         </div>
       </div>
-      <footer><span>04 / 07</span><span>Change the seal in flight</span></footer>
+      <footer><span>04 / 07</span><span>The rollout plan</span></footer>
     </section>
 
     <section class="slide" data-slide="4">
       <div class="content">
-        <h1 class="compact">Attach the change with a <em>flag</em>.</h1>
-        <p class="lede">The backend does not swap algorithms in one deploy. Each system gets one switch: accept the hybrid state. Turn it on, measure, then enforce.</p>
+        <h1 class="compact">One switch per system: <em>old, either, new</em>.</h1>
+        <p class="lede">No big-bang deploy. Accept either signature, check every system copes, then require the new one.</p>
         <div class="flag-split">
           <div class="copy">
             <div class="phase-switch" role="group" aria-label="Migration phase">
               <span class="switch-thumb" id="switch-thumb"></span>
               <button class="switch-stop" data-flag-mode="rs256"><b>Old</b><span>RS256 only</span></button>
-              <button class="switch-stop" data-flag-mode="hybrid"><b>Hybrid</b><span>accept both</span></button>
+              <button class="switch-stop" data-flag-mode="hybrid"><b>Transition</b><span>accept either</span></button>
               <button class="switch-stop" data-flag-mode="es256"><b>New</b><span>ES256 only</span></button>
             </div>
             <div class="flag-table">
               <div class="flag-row head"><span>System</span><span>Flag</span><span>Accepts</span></div>
-              <div class="flag-row"><span class="flag-sys">Edge · TLS</span><span class="flag-code">tls.hybrid = on</span><span class="flag-accepts">X25519 + ML-KEM-768</span></div>
-              <div class="flag-row"><span class="flag-sys">Vault</span><span class="flag-code">vault.kek = dual</span><span class="flag-accepts">write ML-KEM, unwrap RSA</span></div>
-              <div class="flag-row"><span class="flag-sys">Webhooks</span><span class="flag-code">webhooks.verify = dual</span><span class="flag-accepts">ECDSA + ML-DSA</span></div>
-              <div class="flag-row"><span class="flag-sys">Tokens</span><span class="flag-code">tokens.verify = [RS256, ES256]</span><span class="flag-accepts">issue ES256, accept both</span></div>
-              <div class="flag-row"><span class="flag-sys">Interconnection</span><span class="flag-code">legacy.quarantine = on</span><span class="flag-accepts">isolate RSA peers</span></div>
+              <div class="flag-row"><span class="flag-sys">Connection</span><span class="flag-code">tls.hybrid = on</span><span class="flag-accepts">X25519 + ML-KEM-768</span></div>
+              <div class="flag-row"><span class="flag-sys">Stored keys</span><span class="flag-code">vault.kek = dual</span><span class="flag-accepts">write ML-KEM, unwrap RSA</span></div>
+              <div class="flag-row"><span class="flag-sys">Store messages</span><span class="flag-code">webhooks.verify = dual</span><span class="flag-accepts">ECDSA + ML-DSA</span></div>
+              <div class="flag-row"><span class="flag-sys">Payment confirmations</span><span class="flag-code">tokens.verify = [RS256, ES256]</span><span class="flag-accepts">issue ES256, accept either</span></div>
+              <div class="flag-row"><span class="flag-sys">Old banks</span><span class="flag-code">legacy.quarantine = on</span><span class="flag-accepts">isolate RSA peers</span></div>
             </div>
           </div>
           <div class="flag-side">
@@ -131,27 +132,27 @@
 }</pre>
           </div>
         </div>
-        <p class="flag-window"><b>Hybrid is a window, not a destination.</b> The old seal still verifies, so the old forgery still passes. Enforce only when telemetry says every consumer can verify the new one.</p>
+        <p class="flag-window"><b>Transition is a bridge, not a destination.</b> While old signatures pass, old forgeries pass too. ES256 is this demo’s target; the switch takes any algorithm, post-quantum included.</p>
         <div class="demo-row">
-          <button id="test-seal" class="action">Test the old RS256 seal</button>
-          <span id="flag-result" class="result">policy: RS256 · old seal only</span>
+          <button id="test-seal" class="action">Test the old RS256 signature</button>
+          <span id="flag-result" class="result">policy: old · RS256 only</span>
         </div>
       </div>
-      <footer><span>05 / 07</span><span>Attach the change with a flag</span></footer>
+      <footer><span>05 / 07</span><span>One switch per system</span></footer>
     </section>
 
     <section class="slide" data-slide="5">
       <div class="content">
         <h1>The algorithm is the <em>easy part</em>.</h1>
-        <p class="lede">Inside the provider, breaking RSA forces a radical change in key lifecycle and API contracts.</p>
+        <p class="lede">Swapping the algorithm is one line of code. Finding every key is the work.</p>
         <div class="split">
           <div class="copy">
             <div class="phases">
-              <div class="phase"><span class="num">01</span><div><div class="name">Key inventory</div><div class="desc">Find every key and every consumer.</div></div></div>
-              <div class="phase"><span class="num">02</span><div><div class="name">Dual issue</div><div class="desc">Old and new algorithms side by side.</div></div></div>
-              <div class="phase"><span class="num">03</span><div><div class="name">Deprecation</div><div class="desc">Retire the old seal on evidence, not a date.</div></div></div>
+              <div class="phase"><span class="num">01</span><div><div class="name">List</div><div class="desc">Every key, and who checks it.</div></div></div>
+              <div class="phase"><span class="num">02</span><div><div class="name">Publish both</div><div class="desc">Old and new public keys side by side.</div></div></div>
+              <div class="phase"><span class="num">03</span><div><div class="name">Retire</div><div class="desc">Remove the old key once the data shows nobody uses it.</div></div></div>
             </div>
-            <p class="invariant">The answer is agility.</p>
+            <p class="invariant">Find every key. Then retire it.</p>
             <div class="jwks-block">
               <div><span>before</span><code>{ kty: RSA, alg: RS256 }</code></div>
               <div><span>dual</span><code>{ RSA RS256 } + { EC ES256 }</code></div>
@@ -161,18 +162,18 @@
           <div class="visual" id="provider-visual"></div>
         </div>
       </div>
-      <footer><span>06 / 07</span><span>Inside the provider</span></footer>
+      <footer><span>06 / 07</span><span>The algorithm is the easy part</span></footer>
     </section>
 
     <section class="slide" data-slide="6">
       <div class="content">
-        <h1>The answer is <em>agility</em>.</h1>
+        <h1>Be ready to <em>change again</em>.</h1>
         <div class="closing-split">
           <div class="closing-lines">
-            <p>The break needs an idea, not a machine.</p>
-            <p>A break is an idea plus compute — both are on demand.</p>
-            <p>If the exponent can move, change the seal, not the payment.</p>
-            <p class="invariant">0 payments dropped</p>
+            <p>Nobody knows which algorithm falls next. Not even the one we moved to.</p>
+            <p>The next break may be a new idea, not a quantum computer.</p>
+            <p>Crypto-agility: rotate the algorithm the way you rotate a key.</p>
+            <p class="invariant">Change the signature, not the payment.</p>
           </div>
           <div class="visual" id="closing-visual"></div>
         </div>
