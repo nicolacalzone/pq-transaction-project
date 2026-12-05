@@ -26,15 +26,10 @@ backend/                        Express + TS API (src/payments: PaymentsClient i
                                 src/bank, src/merchant, src/shop: storefront demo services + routers, composed in src/storefront.ts
 frontend/src/storefront/        Shop (with attacker console), merchant dashboard, bank crypto console
 frontend/                       React + Vite + TS banking UI; /api proxied to the backend in dev
-src/                            Unused for now (app code lives in backend/ and frontend/)
-scripts/                        Helper scripts: OBP smoke tests, seeding, demo reset
 data/                           Fake/test data only: mock shop catalog, fixtures, sample mandates; mock-bank.sqlite (runtime state, git-ignored)
 demo/
   slides/                       Pitch slides
-  recordings/                   Backup demo video (git-ignored, keep locally)
-  screenshots/                  Screenshots for slides/submission
 notes/                          Team notes, decisions, standup logs
-context/                        Raw reference material (API dumps, external docs) for Claude/the team
 .env.example                    Template for OBP sandbox credentials (copy to .env)
 ```
 

@@ -4,8 +4,7 @@
 !.env.example
 
 # Large demo artefacts (keep locally, share out of band)
-demo/recordings/*
-!demo/recordings/.gitkeep
+demo/recordings/
 
 # Common build / dependency output
 node_modules/

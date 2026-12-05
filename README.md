@@ -18,12 +18,9 @@ Hackathon project: **Mandato**, an AI shopping agent that can only spend inside 
 docs/     brief, concept, guides, pitch
 backend/  Express + TypeScript API: payments behind PAYMENTS_BACKEND=obp|mock
 frontend/ React + Vite + TypeScript banking UI (accounts, transactions, send money, OTP)
-src/      (unused for now: app code lives in backend/ and frontend/)
-scripts/  helper scripts (OBP smoke tests, seeding)
 data/     fake test data only
-demo/     slides, recordings, screenshots
+demo/     slides
 notes/    team notes and decisions
-context/  raw reference material
 ```
 
 ## Setup
