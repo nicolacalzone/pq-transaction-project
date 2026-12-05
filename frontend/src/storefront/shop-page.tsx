@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { AttackerPanel } from './attacker-panel';
-import { storeApi, type CartItem } from './api';
-import { BagIcon, CheckIcon, CloseIcon, LockIcon, MinusIcon, PlusIcon, TerminalIcon } from './icons';
+import { storeApi } from './api';
+import { BagIcon, CheckIcon, CloseIcon, LockIcon, TerminalIcon } from './icons';
 import { AlgBadge, CheckList, ScreenNav, TokenView, errorText, eur } from './shared';
 import type { CheckoutResult, Product } from './types';
 import './shop.css';
-
-const MAX_QUANTITY = 10;
 
 type CheckoutStep =
   | { step: 'card' }
@@ -15,9 +13,6 @@ type CheckoutStep =
   | { step: 'done'; result: Extract<CheckoutResult, { kind: 'paid' }> }
   | { step: 'error'; message: string };
 
-const money = (amount: number) => eur({ currency: 'EUR', amount: amount.toFixed(2) });
-const unitPrice = (products: Product[], productId: string) => Number(products.find((p) => p.id === productId)?.price.amount ?? 0);
-const cartTotal = (items: CartItem[], products: Product[]) => items.reduce((sum, i) => sum + unitPrice(products, i.productId) * i.quantity, 0);
 
 function useEscape(onEscape: () => void) {
   useEffect(() => {
@@ -27,17 +22,7 @@ function useEscape(onEscape: () => void) {
   }, [onEscape]);
 }
 
-function ProductCard({
-  product,
-  inCart,
-  onAdd,
-  onBuy,
-}: {
-  product: Product;
-  inCart: number;
-  onAdd: () => void;
-  onBuy: () => void;
-}) {
+function ProductCard({ product, onBuy }: { product: Product; onBuy: () => void }) {
   return (
     <article className="sf-shop-card">
       <button type="button" className="sf-shop-card-media" onClick={onBuy} aria-label={`Buy ${product.name} now`}>
@@ -51,38 +36,31 @@ function ProductCard({
         </div>
         <p className="sf-shop-card-kind">{product.kind}</p>
         <p className="sf-shop-card-desc">{product.description}</p>
-        <button className="sf-shop-btn sf-shop-btn-outline" onClick={onAdd} aria-label={`Add ${product.name} to cart`}>
-          {inCart > 0 ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
-          {inCart > 0 ? `In cart (${inCart}) · add one` : 'Add to cart'}
+        <button className="sf-shop-btn sf-shop-btn-primary" onClick={onBuy} aria-label={`Buy ${product.name} now`}>
+          <BagIcon size={16} /> Buy now!
         </button>
       </div>
     </article>
   );
 }
 
-function OrderSummary({ items, products }: { items: CartItem[]; products: Product[] }) {
+function OrderSummary({ product }: { product: Product }) {
   return (
     <ul className="sf-shop-summary">
-      {items.map((i) => {
-        const p = products.find((x) => x.id === i.productId);
-        if (!p) return null;
-        return (
-          <li key={i.productId}>
-            <img src={p.image} alt="" />
-            <span>{p.name} <span className="sf-shop-muted">× {i.quantity}</span></span>
-            <span className="sf-shop-num">{money(Number(p.price.amount) * i.quantity)}</span>
-          </li>
-        );
-      })}
+      <li>
+        <img src={product.image} alt="" />
+        <span>{product.name}</span>
+        <span className="sf-shop-num">{eur(product.price)}</span>
+      </li>
       <li className="sf-shop-summary-total">
         <span>Total</span>
-        <span className="sf-shop-num">{money(cartTotal(items, products))}</span>
+        <span className="sf-shop-num">{eur(product.price)}</span>
       </li>
     </ul>
   );
 }
 
-function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]; products: Product[]; onClose: () => void; onPaid: () => void }) {
+function CheckoutModal({ product, onClose }: { product: Product; onClose: () => void }) {
   const [state, setState] = useState<CheckoutStep>({ step: 'card' });
   const [otp, setOtp] = useState('');
   useEscape(onClose);
@@ -93,13 +71,12 @@ function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]
       return;
     }
     setState({ step: 'done', result });
-    onPaid();
   };
 
   const pay = async () => {
     setState({ step: 'paying' });
     try {
-      handle(await storeApi.checkout(items));
+      handle(await storeApi.checkout([{ productId: product.id, quantity: 1 }]));
     } catch (err) {
       setState({ step: 'error', message: errorText(err) });
     }
@@ -124,7 +101,7 @@ function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]
         {(state.step === 'card' || state.step === 'paying') && (
           <>
             <h2 id="sf-checkout-title" className="sf-shop-modal-title"><LockIcon size={20} /> Checkout</h2>
-            <OrderSummary items={items} products={products} />
+            <OrderSummary product={product} />
             <p className="sf-shop-muted">Paid from Giulia's Dystopia Bank account. Sandbox card, no real money.</p>
             <div className="sf-shop-form">
               <label>Card number<input value="4242 4242 4242 4242" readOnly /></label>
@@ -135,7 +112,7 @@ function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]
               <label>Name on card<input value="Giulia Demo" readOnly /></label>
             </div>
             <button className="sf-shop-btn sf-shop-btn-primary sf-shop-btn-block" disabled={state.step === 'paying'} onClick={pay}>
-              {state.step === 'paying' ? <><span className="sf-shop-spinner" /> Contacting the bank…</> : `Pay ${money(cartTotal(items, products))}`}
+              {state.step === 'paying' ? <><span className="sf-shop-spinner" /> Contacting the bank…</> : `Pay ${eur(product.price)}`}
             </button>
           </>
         )}
@@ -200,95 +177,15 @@ function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]
   );
 }
 
-function CartDrawer({
-  items,
-  products,
-  onClose,
-  onQuantity,
-  onCheckout,
-}: {
-  items: CartItem[];
-  products: Product[];
-  onClose: () => void;
-  onQuantity: (productId: string, quantity: number) => void;
-  onCheckout: () => void;
-}) {
-  useEscape(onClose);
-  return (
-    <div className="sf-shop-overlay" onClick={onClose}>
-      <aside className="sf-shop-drawer" onClick={(e) => e.stopPropagation()} aria-label="Cart">
-        <div className="sf-shop-drawer-head">
-          <h2>Cart</h2>
-          <button className="sf-shop-icon-btn" onClick={onClose} aria-label="Close cart"><CloseIcon /></button>
-        </div>
-        {items.length === 0 && <p className="sf-shop-muted sf-shop-drawer-empty">Your cart is empty. Tung tung tung…</p>}
-        <ul className="sf-shop-lines">
-          {items.map((i) => {
-            const p = products.find((x) => x.id === i.productId);
-            if (!p) return null;
-            return (
-              <li key={i.productId}>
-                <img src={p.image} alt="" />
-                <div className="sf-shop-line-main">
-                  <strong>{p.name}</strong>
-                  <span className="sf-shop-muted sf-shop-num">{eur(p.price)}</span>
-                  <div className="sf-shop-stepper" role="group" aria-label={`Quantity of ${p.name}`}>
-                    <button onClick={() => onQuantity(p.id, i.quantity - 1)} aria-label="One less"><MinusIcon size={14} /></button>
-                    <span className="sf-shop-num" aria-live="polite">{i.quantity}</span>
-                    <button onClick={() => onQuantity(p.id, i.quantity + 1)} disabled={i.quantity >= MAX_QUANTITY} aria-label="One more"><PlusIcon size={14} /></button>
-                  </div>
-                </div>
-                <button className="sf-shop-link" onClick={() => onQuantity(p.id, 0)}>Remove</button>
-              </li>
-            );
-          })}
-        </ul>
-        {items.length > 0 && (
-          <div className="sf-shop-drawer-foot">
-            <div className="sf-shop-drawer-total">
-              <span>Total</span>
-              <strong className="sf-shop-num">{money(cartTotal(items, products))}</strong>
-            </div>
-            <button className="sf-shop-btn sf-shop-btn-primary sf-shop-btn-block" onClick={onCheckout}>Checkout</button>
-            <p className="sf-shop-muted sf-shop-fine">Orders of €100 or more are confirmed with a one-time code from your bank.</p>
-          </div>
-        )}
-      </aside>
-    </div>
-  );
-}
-
 export function ShopPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [checkout, setCheckout] = useState(false);
+  const [buying, setBuying] = useState<Product | null>(null);
   const [attackerOpen, setAttackerOpen] = useState(false);
 
   useEffect(() => {
     storeApi.products().then(setProducts, (err) => setError(errorText(err)));
   }, []);
-
-  const quantityOf = (productId: string) => cart.find((i) => i.productId === productId)?.quantity ?? 0;
-  const setQuantity = (productId: string, quantity: number) =>
-    setCart((c) => {
-      const clamped = Math.min(Math.max(quantity, 0), MAX_QUANTITY);
-      if (clamped === 0) return c.filter((i) => i.productId !== productId);
-      return c.some((i) => i.productId === productId)
-        ? c.map((i) => (i.productId === productId ? { ...i, quantity: clamped } : i))
-        : [...c, { productId, quantity: clamped }];
-    });
-  const add = (productId: string) => {
-    setQuantity(productId, quantityOf(productId) + 1);
-    setCartOpen(true);
-  };
-  const buyNow = (productId: string) => {
-    if (quantityOf(productId) === 0) setQuantity(productId, 1);
-    setCartOpen(false);
-    setCheckout(true);
-  };
-  const count = cart.reduce((s, i) => s + i.quantity, 0);
 
   return (
     <div className="sf-shop">
@@ -298,10 +195,6 @@ export function ShopPage() {
         <nav className="sf-shop-header-actions" aria-label="Shop">
           <button className="sf-shop-btn sf-shop-btn-quiet" onClick={() => setAttackerOpen(true)}>
             <TerminalIcon size={16} /> Attacker
-          </button>
-          <button className="sf-shop-btn sf-shop-btn-outline" onClick={() => setCartOpen(true)} aria-label={`Cart, ${count} items`}>
-            <BagIcon size={16} /> Cart
-            {count > 0 && <span className="sf-shop-count sf-shop-num">{count}</span>}
           </button>
         </nav>
       </header>
@@ -316,7 +209,7 @@ export function ShopPage() {
           </div>
           <div className="sf-shop-grid">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} inCart={quantityOf(p.id)} onAdd={() => add(p.id)} onBuy={() => buyNow(p.id)} />
+              <ProductCard key={p.id} product={p} onBuy={() => setBuying(p)} />
             ))}
           </div>
         </section>
@@ -327,27 +220,7 @@ export function ShopPage() {
         <span className="sf-shop-muted">Demo store. No real goods, no real money.</span>
       </footer>
 
-      {cartOpen && (
-        <CartDrawer
-          items={cart}
-          products={products}
-          onClose={() => setCartOpen(false)}
-          onQuantity={setQuantity}
-          onCheckout={() => {
-            setCartOpen(false);
-            setCheckout(true);
-          }}
-        />
-      )}
-
-      {checkout && (
-        <CheckoutModal
-          items={cart}
-          products={products}
-          onClose={() => setCheckout(false)}
-          onPaid={() => setCart([])}
-        />
-      )}
+      {buying && <CheckoutModal product={buying} onClose={() => setBuying(null)} />}
 
       {attackerOpen && <AttackerPanel products={products} onClose={() => setAttackerOpen(false)} />}
     </div>

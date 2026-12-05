@@ -21,18 +21,6 @@ export const CloseIcon = ({ size }: { size?: number }) => (
   </Icon>
 );
 
-export const PlusIcon = ({ size }: { size?: number }) => (
-  <Icon size={size}>
-    <path d="M12 5v14M5 12h14" />
-  </Icon>
-);
-
-export const MinusIcon = ({ size }: { size?: number }) => (
-  <Icon size={size}>
-    <path d="M5 12h14" />
-  </Icon>
-);
-
 export const CheckIcon = ({ size }: { size?: number }) => (
   <Icon size={size}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
