@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { PaymentsError, type Money, type PaymentRequest } from '../payments/index.js';
-import { signJws, fromBase64urlLength, type AlgorithmId } from '../seal/index.js';
+import { signJws, fromBase64urlLength, tokenFingerprint, type AlgorithmId } from '../seal/index.js';
 import { publishedAlgorithms, signingAlgorithm } from './policy.js';
 import { createProfiler } from './profiles.js';
 import type {
@@ -10,6 +10,8 @@ import type {
   BankSnapshot,
   CryptoPolicy,
   IssuedReceipt,
+  LegacyReceiptsClaims,
+  LegacyReceiptsSummary,
   OrderPayment,
   PayResult,
   PolicyChange,
@@ -40,6 +42,8 @@ export function createBank(deps: BankDeps) {
   let receipts: IssuedReceipt[] = [];
   const pending = new Map<string, PendingChallenge>();
   const settledPayments = new Map<string, Money>();
+  const classicalReceipts = new Set<string>();
+  let legacyCache: { key: string; token: string } | null = null;
 
   const record = (kind: BankEventKind, detail: string) => {
     events = [{ at: clock.now().toISOString(), kind, detail }, ...events].slice(0, MAX_EVENTS);
@@ -52,6 +56,36 @@ export function createBank(deps: BankDeps) {
     publishedAlgorithms: publishedAlgorithms(policyState.mode, policyState.pqAlgorithm),
     changedAt: policyState.changedAt,
   });
+
+  const isQuantumSafe = (algorithm: AlgorithmId) => keyring.algorithms.get(algorithm)?.info.quantumSafe === true;
+
+  const legacyReceipts = (): string | null => {
+    if (policyState.mode !== 'hybrid') return null;
+    const key = keyring.key(policyState.pqAlgorithm);
+    const cacheKey = `${key.publicJwk.kid}:${classicalReceipts.size}:${policyState.changedAt}`;
+    if (legacyCache?.key === cacheKey) return legacyCache.token;
+    const claims: LegacyReceiptsClaims = {
+      iss: identity.issuer,
+      typ: 'legacy-receipts',
+      retired_alg: 'RS256',
+      frozen_at: policyState.changedAt,
+      receipts: [...classicalReceipts],
+    };
+    legacyCache = { key: cacheKey, token: signJws(key, { ...claims }) };
+    return legacyCache.token;
+  };
+
+  const legacySummary = (): LegacyReceiptsSummary | null =>
+    policyState.mode === 'hybrid'
+      ? { count: classicalReceipts.size, signedWith: policyState.pqAlgorithm, frozenAt: policyState.changedAt }
+      : null;
+
+  const policyDetail = (next: CryptoPolicy) => {
+    const base = `mode ${next.mode}: signing ${next.signingAlgorithm}, JWKS publishes ${next.publishedAlgorithms.join(' + ')}`;
+    return next.mode === 'hybrid'
+      ? `${base}; RSA honoured only for the ${classicalReceipts.size} receipts issued before the switch (list signed with ${next.pqAlgorithm})`
+      : base;
+  };
 
   const buildClaims = (order: OrderPayment, payment: PaymentRequest, approvedBy: ReceiptClaims['approved_by']): ReceiptClaims => {
     const iat = Math.floor(clock.now().getTime() / 1000);
@@ -90,6 +124,7 @@ export function createBank(deps: BankDeps) {
       issuedAt: clock.now().toISOString(),
     };
     receipts = [receipt, ...receipts].slice(0, MAX_RECEIPTS);
+    if (!isQuantumSafe(algorithm)) classicalReceipts.add(tokenFingerprint(token));
     settledPayments.set(payment.id, order.amount);
     record('RECEIPT_ISSUED', `${order.orderId} sealed with ${algorithm} (${receipt.signatureBytes} B signature)`);
     return receipt;
@@ -123,7 +158,7 @@ export function createBank(deps: BankDeps) {
         changedAt: clock.now().toISOString(),
       };
       const next = policy();
-      record('POLICY_CHANGED', `mode ${next.mode}: signing ${next.signingAlgorithm}, JWKS publishes ${next.publishedAlgorithms.join(' + ')}`);
+      record('POLICY_CHANGED', policyDetail(next));
       return next;
     },
 
@@ -134,6 +169,8 @@ export function createBank(deps: BankDeps) {
     },
 
     jwks: () => keyring.jwks(policy().publishedAlgorithms),
+
+    legacyReceipts,
 
     algorithms: () => profiler.profiles(policy()),
 
@@ -185,6 +222,7 @@ export function createBank(deps: BankDeps) {
         customer: { account: deps.customer, balance: customer?.balance ?? null },
         merchant: { account: deps.merchant, received: { currency: 'EUR', amount: fromCents(receivedCents) } },
         receipts,
+        legacyReceipts: legacySummary(),
         events,
       };
     },
@@ -195,6 +233,8 @@ export function createBank(deps: BankDeps) {
       events = [];
       pending.clear();
       settledPayments.clear();
+      classicalReceipts.clear();
+      legacyCache = null;
       record('RESET', 'Demo reset: policy back to the initial mode, receipts cleared.');
       return policy();
     },

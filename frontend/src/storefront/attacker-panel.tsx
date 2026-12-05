@@ -70,7 +70,7 @@ export function AttackerPanel({ products, onClose }: { products: Product[]; onCl
       const now = Math.floor(Date.now() / 1000);
       const token = await forgeRs256(key, f, {
         iss: 'dystopia-bank',
-        aud: 'brain.rot',
+        aud: 'brainrot.store',
         sub: 'dystopia-bank/giulia-current',
         jti: crypto.randomUUID(),
         iat: now,

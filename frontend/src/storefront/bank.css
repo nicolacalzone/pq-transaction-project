@@ -88,7 +88,7 @@
   background: var(--b-surface);
   overflow: hidden;
 }
-.sf-bank-track { grid-template-columns: repeat(2, 1fr); } /* repeat(3, 1fr) when the hybrid mode is shown */
+.sf-bank-track { grid-template-columns: repeat(2, 1fr); } /* repeat(3, 1fr) when the pq-only mode is shown */
 .sf-bank-picker { grid-template-columns: repeat(4, 1fr); }
 
 .sf-bank-step,
@@ -180,6 +180,21 @@
 .sf-bank-keys li:last-child { border-bottom: 0; }
 .sf-bank-keys code { color: var(--b-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-bank-keys .num { font-size: 12px; color: var(--b-text-2); }
+
+.sf-bank-legacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--b-line);
+  border-radius: var(--b-r-lg);
+  font-size: 12px;
+  color: var(--b-text-2);
+}
+.sf-bank-legacy strong { width: 100%; font-size: 13px; color: var(--b-text); }
+.sf-bank-legacy code { width: 100%; color: var(--b-muted); }
 
 .sf-bank-rows { max-height: 280px; overflow: auto; font-size: 13px; }
 .sf-bank-rows li { display: grid; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--b-line); }

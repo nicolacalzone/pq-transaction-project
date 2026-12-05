@@ -53,6 +53,7 @@ export const storeApi = {
   merchantState: () => call<MerchantSnapshot>('/api/merchant/state'),
   sendReceipt: (token: string) => post<Delivery>('/api/merchant/webhooks/payment-receipt', { token }, [422]),
   reconcile: () => post<Delivery[]>('/api/merchant/reconcile', {}),
+  recheck: () => post<Delivery[]>('/api/merchant/recheck', {}),
 
   bankState: () => call<BankSnapshot>('/api/bank/state'),
   jwks: () => call<Jwks>('/.well-known/jwks.json'),

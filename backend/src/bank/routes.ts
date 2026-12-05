@@ -31,6 +31,10 @@ export function createBankRouter(bank: BankService): Router {
     res.json(bank.jwks());
   });
 
+  router.get('/legacy-receipts', (_req, res) => {
+    res.json({ list: bank.legacyReceipts() });
+  });
+
   router.get('/algorithms', (_req, res) => {
     res.json(bank.algorithms());
   });

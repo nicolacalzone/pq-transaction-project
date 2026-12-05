@@ -65,6 +65,13 @@ export interface Check {
   detail: string;
 }
 
+export interface Recheck {
+  at: string;
+  ok: boolean;
+  detail: string;
+  checks: Check[];
+}
+
 export interface Delivery {
   id: string;
   receivedAt: string;
@@ -81,6 +88,7 @@ export interface Delivery {
   verifyMs: number;
   claims: Record<string, unknown> | null;
   reconciliation: { status: 'not-checked' | 'settled' | 'missing'; detail: string };
+  recheck: Recheck | null;
 }
 
 export interface MerchantSnapshot {
@@ -125,6 +133,7 @@ export interface BankSnapshot {
   customer: { account: { bankId: string; accountId: string }; balance: Money | null };
   merchant: { account: { bankId: string; accountId: string }; received: Money };
   receipts: IssuedReceipt[];
+  legacyReceipts: { count: number; signedWith: AlgorithmId; frozenAt: string } | null;
   events: BankEvent[];
 }
 

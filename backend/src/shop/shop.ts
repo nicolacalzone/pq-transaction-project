@@ -23,7 +23,7 @@ export function createShop(deps: ShopDeps) {
   };
 
   const describe = (order: Order) =>
-    `brain.rot ${order.id}: ${order.lines.map((l) => `${l.quantity}x ${l.name}`).join(', ')}`.slice(0, 200);
+    `brainrot.store ${order.id}: ${order.lines.map((l) => `${l.quantity}x ${l.name}`).join(', ')}`.slice(0, 200);
 
   const toResult = (order: Order, result: PayResult): CheckoutResult => {
     if (result.kind === 'challenge') return { kind: 'otp-required', order, payment: result.payment, allowedAttempts: result.allowedAttempts };

@@ -174,7 +174,7 @@ function CheckoutModal({ items, products, onClose, onPaid }: { items: CartItem[]
           <>
             <div className="sf-shop-success" aria-hidden="true"><CheckIcon size={28} /></div>
             <h2 id="sf-checkout-title" className="sf-shop-modal-title">Order {state.result.order.id} confirmed</h2>
-            <p className="sf-shop-muted">Paid and verified. Your bank signed a payment receipt and brain.rot checked it before shipping.</p>
+            <p className="sf-shop-muted">Paid and verified. Your bank signed a payment receipt and brainrot.store checked it before shipping.</p>
             <div className="sf-shop-receipt">
               <span>Receipt signed with</span>
               <AlgBadge alg={state.result.delivery.algorithm} />
@@ -294,7 +294,7 @@ export function ShopPage() {
     <div className="sf-shop">
       <ScreenNav current="#/shop" />
       <header className="sf-shop-header">
-        <a className="sf-shop-wordmark" href="#/shop" aria-label="brain.rot home">brain.rot</a>
+        <a className="sf-shop-wordmark" href="#/shop" aria-label="brainrot.store home">brainrot.store</a>
         <nav className="sf-shop-header-actions" aria-label="Shop">
           <button className="sf-shop-btn sf-shop-btn-quiet" onClick={() => setAttackerOpen(true)}>
             <TerminalIcon size={16} /> Attacker
@@ -323,7 +323,7 @@ export function ShopPage() {
       </main>
 
       <footer className="sf-shop-footer">
-        <span className="sf-shop-wordmark sf-shop-wordmark-sm">brain.rot</span>
+        <span className="sf-shop-wordmark sf-shop-wordmark-sm">brainrot.store</span>
         <span className="sf-shop-muted">Demo store. No real goods, no real money.</span>
       </footer>
 

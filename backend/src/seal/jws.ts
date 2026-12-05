@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { fromBase64url, toBase64url, utf8 } from './encoding.js';
 import type { AlgorithmId, PublicJwk, SealAlgorithm, SealKey } from './types.js';
 
@@ -21,6 +22,8 @@ export function signJws(key: SealKey, claims: Record<string, unknown>): string {
   const signingInput = `${toBase64url(JSON.stringify(header))}.${toBase64url(JSON.stringify(claims))}`;
   return `${signingInput}.${toBase64url(key.sign(utf8(signingInput)))}`;
 }
+
+export const tokenFingerprint = (token: string): string => createHash('sha256').update(token).digest('base64url');
 
 const parseSegment = (segment: string): unknown => JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
 

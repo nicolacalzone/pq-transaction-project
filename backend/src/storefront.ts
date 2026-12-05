@@ -30,6 +30,7 @@ export function createStorefront(cfg: StorefrontConfig, payments: PaymentsClient
 
   const merchant = createMerchant({
     fetchJwks: () => bank.jwks(),
+    fetchLegacyReceipts: () => bank.legacyReceipts(),
     reconcile: (request) => bank.reconcile(request),
     algorithms: keyring.algorithms,
     clock,

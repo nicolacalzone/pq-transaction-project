@@ -86,7 +86,7 @@ export function TokenView({ token, maxSignature = 180 }: { token: string; maxSig
 
 const SCREENS = [
   { hash: '#/shop', label: 'Shop', who: 'Customer' },
-  { hash: '#/merchant', label: 'Merchant', who: 'brain.rot' },
+  { hash: '#/merchant', label: 'Merchant', who: 'brainrot.store' },
   { hash: '#/bank', label: 'Bank', who: 'Dystopia Bank' },
 ];
 

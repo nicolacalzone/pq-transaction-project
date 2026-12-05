@@ -64,7 +64,7 @@ export const config = {
     receiptTtlSeconds: envNumber('RECEIPT_TTL_SECONDS', 300),
     clockSkewSeconds: envNumber('RECEIPT_CLOCK_SKEW_SECONDS', 60),
     issuer: env('RECEIPT_ISSUER', 'dystopia-bank'),
-    audience: env('RECEIPT_AUDIENCE', 'brain.rot'),
+    audience: env('RECEIPT_AUDIENCE', 'brainrot.store'),
     maxQuantity: envNumber('SHOP_MAX_QUANTITY', 10),
   },
   authz: {

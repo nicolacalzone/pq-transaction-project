@@ -269,7 +269,7 @@ export function createMockClient(cfg: MockConfig): PaymentsClient {
   }
 
   seedIfEmpty();
-  sql.ensureAccount.run('merchant-bank', 'brainrot-bazaar', 'brain.rot', 'IT02 L123 4512 3451 2345 6789 078', 'MERCHANT', 'brain.rot S.r.l.', 0, 0);
+  sql.ensureAccount.run('merchant-bank', 'brainrot-bazaar', 'brainrot.store', 'IT02 L123 4512 3451 2345 6789 078', 'MERCHANT', 'brainrot.store S.r.l.', 0, 0);
 
   const toAccount = (a: AccountRow): Account => ({
     bankId: a.bank_id,

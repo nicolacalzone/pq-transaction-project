@@ -67,6 +67,20 @@ export interface ReconcileQuery {
   amount: Money;
 }
 
+export interface LegacyReceiptsClaims {
+  iss: string;
+  typ: 'legacy-receipts';
+  retired_alg: AlgorithmId;
+  frozen_at: string;
+  receipts: string[];
+}
+
+export interface LegacyReceiptsSummary {
+  count: number;
+  signedWith: AlgorithmId;
+  frozenAt: string;
+}
+
 export type BankEventKind = 'POLICY_CHANGED' | 'KEY_ROTATED' | 'PAYMENT_COMPLETED' | 'OTP_REQUIRED' | 'RECEIPT_ISSUED' | 'RESET';
 
 export interface BankEvent {
@@ -90,6 +104,7 @@ export interface BankSnapshot {
   customer: { account: AccountRef; balance: Money | null };
   merchant: { account: AccountRef; received: Money };
   receipts: IssuedReceipt[];
+  legacyReceipts: LegacyReceiptsSummary | null;
   events: BankEvent[];
 }
 

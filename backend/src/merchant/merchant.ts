@@ -1,6 +1,6 @@
 import { PaymentsError, type Money } from '../payments/index.js';
 import type { AlgorithmId } from '../seal/index.js';
-import { verifyReceipt } from './verifier.js';
+import { checkAuthenticity, verifyReceipt } from './verifier.js';
 import type { Delivery, MerchantDeps, MerchantSnapshot, Order, OrderLine } from './types.js';
 
 const MAX_DELIVERIES = 60;
@@ -44,6 +44,7 @@ export function createMerchant(deps: MerchantDeps) {
       const verification = verifyReceipt(token, {
         jwks: deps.fetchJwks(),
         algorithms: deps.algorithms,
+        legacyReceipts: deps.fetchLegacyReceipts(),
         orders,
         seenTokenIds,
         nowSeconds: Math.floor(deps.clock.now().getTime() / 1000),
@@ -59,6 +60,7 @@ export function createMerchant(deps: MerchantDeps) {
         token,
         orderId,
         reconciliation: { status: 'not-checked', detail: 'Not reconciled with the bank yet.' },
+        recheck: null,
       };
       const order = orderId ? findOrder(orderId) : undefined;
       if (verification.accepted && order) {
@@ -76,6 +78,18 @@ export function createMerchant(deps: MerchantDeps) {
       if (deliveryId && targets.length === 0) throw new PaymentsError(404, 'NOT_FOUND', `No accepted delivery ${deliveryId}.`);
       await Promise.all(targets.map(reconcileDelivery));
       return targets;
+    },
+
+    recheck(): Delivery[] {
+      const ctx = {
+        jwks: deps.fetchJwks(),
+        algorithms: deps.algorithms,
+        legacyReceipts: deps.fetchLegacyReceipts(),
+        issuer: deps.identity.issuer,
+      };
+      const at = deps.clock.now().toISOString();
+      for (const delivery of deliveries) delivery.recheck = checkAuthenticity(delivery.token, ctx, at);
+      return deliveries;
     },
 
     snapshot(): MerchantSnapshot {

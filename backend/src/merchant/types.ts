@@ -40,12 +40,20 @@ export interface Verification {
 
 export type ReconciliationStatus = 'not-checked' | 'settled' | 'missing';
 
+export interface Recheck {
+  at: string;
+  ok: boolean;
+  detail: string;
+  checks: Check[];
+}
+
 export interface Delivery extends Verification {
   id: string;
   receivedAt: string;
   token: string;
   orderId: string | null;
   reconciliation: { status: ReconciliationStatus; detail: string };
+  recheck: Recheck | null;
 }
 
 export interface MerchantSnapshot {
@@ -55,13 +63,17 @@ export interface MerchantSnapshot {
   stats: { shipped: number; rejected: number; defrauded: number; revenue: Money };
 }
 
-export interface VerifyContext {
+export interface AuthenticityContext {
   jwks: Jwks;
   algorithms: ReadonlyMap<AlgorithmId, SealAlgorithm>;
+  legacyReceipts: string | null;
+  issuer: string;
+}
+
+export interface VerifyContext extends AuthenticityContext {
   orders: readonly Order[];
   seenTokenIds: ReadonlySet<string>;
   nowSeconds: number;
-  issuer: string;
   audience: string;
   clockSkewSeconds: number;
 }
@@ -75,6 +87,7 @@ export type ReconcileOutcome = { status: 'settled' | 'missing'; detail: string }
 
 export interface MerchantDeps {
   fetchJwks(): Jwks;
+  fetchLegacyReceipts(): string | null;
   reconcile(request: ReconcileRequest): Promise<ReconcileOutcome>;
   algorithms: ReadonlyMap<AlgorithmId, SealAlgorithm>;
   clock: { now(): Date };

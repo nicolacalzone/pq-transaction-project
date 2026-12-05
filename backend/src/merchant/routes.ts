@@ -14,6 +14,10 @@ export function createMerchantRouter(merchant: MerchantService): Router {
     res.status(delivery.accepted ? 201 : 422).json(delivery);
   });
 
+  router.post('/recheck', (_req, res) => {
+    res.json(merchant.recheck());
+  });
+
   router.post('/reconcile', async (req, res) => {
     const deliveryId = optional((req.body ?? {}).deliveryId, (v) => parseId(v, 'deliveryId'));
     res.json(await merchant.reconcile(deliveryId));

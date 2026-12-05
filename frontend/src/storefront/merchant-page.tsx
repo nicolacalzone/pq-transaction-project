@@ -27,6 +27,28 @@ function Verdict({ delivery }: { delivery: Delivery }) {
   );
 }
 
+function RecheckTag({ delivery }: { delivery: Delivery }) {
+  if (!delivery.recheck) return null;
+  return (
+    <span className={`sf-recheck-tag ${delivery.recheck.ok ? 'ok' : 'fail'}`} title={delivery.recheck.detail}>
+      {delivery.recheck.ok ? 'still valid' : 'not valid now'}
+    </span>
+  );
+}
+
+function RecheckPanel({ delivery }: { delivery: Delivery }) {
+  if (!delivery.recheck) return null;
+  return (
+    <div className={`sf-recheck ${delivery.recheck.ok ? 'ok' : 'fail'}`}>
+      <div className="sf-recheck-title">
+        {delivery.recheck.ok ? 'Re-checked: still authentic with today’s bank keys' : 'Re-checked: not authentic with today’s bank keys'}
+        <span className="sf-muted"> · {time(delivery.recheck.at)}</span>
+      </div>
+      <CheckList checks={delivery.recheck.checks} />
+    </div>
+  );
+}
+
 function OrderRow({ order, delivery }: { order: Order; delivery: Delivery | undefined }) {
   const rec = delivery?.reconciliation.status;
   return (
@@ -49,6 +71,7 @@ export function MerchantPage() {
   const { data, error, refresh } = usePolling(storeApi.merchantState, POLL_MS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const deliveries = data?.deliveries ?? [];
@@ -67,13 +90,26 @@ export function MerchantPage() {
     }
   };
 
+  const recheck = async () => {
+    setRechecking(true);
+    setActionError(null);
+    try {
+      await storeApi.recheck();
+      await refresh();
+    } catch (err) {
+      setActionError(errorText(err));
+    } finally {
+      setRechecking(false);
+    }
+  };
+
   return (
     <div className="sf-merchant">
       <ScreenNav current="#/merchant" />
       <header className="sf-dash-header">
         <div>
           <span className="sf-dash-kicker">Merchant dashboard</span>
-          <h1>brain.rot</h1>
+          <h1>brainrot.store</h1>
         </div>
         <div className="sf-dash-trust">
           <span>Trusting bank keys from JWKS:</span>
@@ -96,7 +132,9 @@ export function MerchantPage() {
         <section className="sf-panel">
           <div className="sf-panel-head">
             <h2>Incoming payment receipts</h2>
-            <span className="sf-muted">webhook from the bank</span>
+            <button className="sf-btn sf-btn-sm" onClick={recheck} disabled={rechecking || deliveries.length === 0} title="Verify every stored receipt again with the keys the bank publishes now">
+              {rechecking ? 'Re-checking…' : '🔁 Re-check with today’s bank keys'}
+            </button>
           </div>
           {deliveries.length === 0 && <p className="sf-muted">No receipts yet. Buy something in the shop.</p>}
           <ul className="sf-delivery-list">
@@ -110,6 +148,7 @@ export function MerchantPage() {
                       <strong>{d.orderId ?? '?'}</strong>
                       <span>{time(d.receivedAt)} · €{String(d.claims?.amount ?? '?')}</span>
                     </span>
+                    <RecheckTag delivery={d} />
                     <AlgBadge alg={d.algorithm} size="sm" />
                   </button>
                 </li>
@@ -129,6 +168,7 @@ export function MerchantPage() {
                 <span>verified in {selected.verifyMs.toFixed(2)} ms</span>
               </div>
               <CheckList checks={selected.checks} />
+              <RecheckPanel delivery={selected} />
               <details className="sf-details">
                 <summary>Raw token</summary>
                 <TokenView token={selected.token} />

@@ -16,24 +16,24 @@ const MODES: { id: MigrationMode; label: string; config: string; outcome: string
     forgerySafe: false,
     detail: 'Whoever factors the RSA key can forge any receipt.',
   },
-  // Hybrid mode is hidden from the demo UI. The backend still supports it; to restore it, uncomment this entry,
-  // set .sf-bank-track back to repeat(3, 1fr) in bank.css and restore the hybrid hint in the PQ algorithm section.
-  // {
-  //   id: 'hybrid',
-  //   label: 'Hybrid',
-  //   config: 'Signs post-quantum · JWKS: RSA + PQ',
-  //   outcome: 'Forged receipts still accepted',
-  //   forgerySafe: false,
-  //   detail: 'RSA stays trusted for old receipts, so forgeries pass too.',
-  // },
   {
-    id: 'pq-only',
-    label: 'Post-quantum only',
-    config: 'Signs post-quantum · JWKS: PQ, RSA retired',
-    outcome: 'Forged receipts rejected',
+    id: 'hybrid',
+    label: 'Hybrid',
+    config: 'Signs post-quantum · RSA only for receipts issued before the switch',
+    outcome: 'Forged receipts rejected, old receipts still valid',
     forgerySafe: true,
-    detail: 'Merchants stop trusting RSA. Real payments keep flowing.',
+    detail: 'The bank lists its pre-switch RSA receipts and signs the list post-quantum. A forged RSA receipt is not on it.',
   },
+  // Post-quantum only is hidden from the demo UI: it also rejects every genuine pre-switch RSA receipt. The backend
+  // still supports it; to restore it, uncomment this entry and set .sf-bank-track to repeat(3, 1fr) in bank.css.
+  // {
+  //   id: 'pq-only',
+  //   label: 'Post-quantum only',
+  //   config: 'Signs post-quantum · JWKS: PQ, RSA retired',
+  //   outcome: 'Forged receipts rejected',
+  //   forgerySafe: true,
+  //   detail: 'Merchants stop trusting RSA. Real payments keep flowing.',
+  // },
 ];
 
 const ms = (value: number | null) => (value === null ? '—' : value < 1 ? `${(value * 1000).toFixed(0)} µs` : `${value.toFixed(1)} ms`);
@@ -121,6 +121,7 @@ export function BankConsole() {
   const published = profiles.filter((p) => p.published);
   const receipts = state.data?.receipts ?? [];
   const events = state.data?.events ?? [];
+  const legacy = state.data?.legacyReceipts ?? null;
 
   const act = async (label: string, action: () => Promise<unknown>) => {
     setBusy(label);
@@ -154,7 +155,7 @@ export function BankConsole() {
               <dd>{eur(state.data?.customer.balance)}</dd>
             </div>
             <div>
-              <dt>Paid to brain.rot</dt>
+              <dt>Paid to brainrot.store</dt>
               <dd>{eur(state.data?.merchant.received)}</dd>
             </div>
           </dl>
@@ -196,13 +197,14 @@ export function BankConsole() {
             <span className="sf-bank-status-sep" aria-hidden="true" />
             <span>Merchants trust</span>
             {published.map((p) => <AlgBadge key={p.id} alg={p.id} size="sm" tag={false} />)}
+            {legacy && <span className="sf-bank-sub">RS256 only for {legacy.count} pre-switch receipt{legacy.count === 1 ? '' : 's'}</span>}
           </div>
         </section>
 
         <section>
           <SectionHead
             title="Post-quantum algorithm"
-            hint={policy?.mode === 'classical' ? 'Takes effect in post-quantum mode.' /* with hybrid: 'Takes effect in hybrid and post-quantum modes.' */ : 'Swap any time. Each algorithm is a plug-in on the backend.'}
+            hint={policy?.mode === 'classical' ? 'Takes effect in hybrid mode.' /* with pq-only shown: 'Takes effect in hybrid and post-quantum modes.' */ : 'Swap any time. Each algorithm is a plug-in on the backend.'}
           />
           <div className="sf-bank-picker" role="radiogroup" aria-label="Post-quantum algorithm">
             {PQ_ALGORITHMS.map((id) => {
@@ -237,6 +239,16 @@ export function BankConsole() {
                 </li>
               ))}
             </ul>
+            {legacy && (
+              <div className="sf-bank-legacy">
+                <strong>Pre-switch RSA receipts</strong>
+                <span>
+                  {legacy.count} receipt fingerprint{legacy.count === 1 ? '' : 's'}, frozen at {time(legacy.frozenAt)}, signed with
+                </span>
+                <AlgBadge alg={legacy.signedWith} size="sm" tag={false} />
+                <code>/api/bank/legacy-receipts</code>
+              </div>
+            )}
           </section>
 
           <section className="sf-bank-panel">

@@ -1,12 +1,46 @@
 import { performance } from 'node:perf_hooks';
-import { decodeJws, isAlgorithmId, verifyJwsSignature, type DecodedJws, type PublicJwk } from '../seal/index.js';
-import type { Check, Order, Verification, VerifyContext } from './types.js';
+import { decodeJws, isAlgorithmId, tokenFingerprint, verifyJwsSignature, type DecodedJws, type PublicJwk } from '../seal/index.js';
+import type { AuthenticityContext, Check, Order, Recheck, Verification, VerifyContext } from './types.js';
+
+const LEGACY_CHECK = 'Issued before RSA was frozen';
 
 const check = (name: string, ok: boolean, detail: string): Check => ({ name, ok, detail });
 
 const toCents = (value: unknown) => Math.round(Number(value) * 100);
 
-function signatureChecks(jws: DecodedJws, ctx: VerifyContext): { checks: Check[]; verifyMs: number } {
+const algorithmInfo = (alg: string, ctx: AuthenticityContext) => (isAlgorithmId(alg) ? ctx.algorithms.get(alg)?.info : undefined);
+
+type LegacyList = { ok: true; alg: string; fingerprints: ReadonlySet<string> } | { ok: false; reason: string };
+
+function readLegacyList(list: string, ctx: AuthenticityContext): LegacyList {
+  const decoded = decodeJws(list);
+  if (!decoded.ok) return { ok: false, reason: `the bank's legacy list does not parse: ${decoded.reason}` };
+  const { jws } = decoded;
+  if (algorithmInfo(jws.header.alg, ctx)?.quantumSafe !== true) return { ok: false, reason: 'the legacy list is not signed with a post-quantum key' };
+  const key = ctx.jwks.keys.find((k) => k.kid === jws.header.kid);
+  if (!key || !verifyJwsSignature(jws, key, ctx.algorithms)) return { ok: false, reason: 'the legacy list signature does not verify against the bank JWKS' };
+  const receipts = jws.payload.receipts;
+  if (jws.payload.iss !== ctx.issuer || !Array.isArray(receipts)) return { ok: false, reason: 'the legacy list was not issued by the bank' };
+  return { ok: true, alg: jws.header.alg, fingerprints: new Set(receipts.filter((r): r is string => typeof r === 'string')) };
+}
+
+function legacyCheck(token: string, jws: DecodedJws, ctx: AuthenticityContext): Check[] {
+  if (!ctx.legacyReceipts || algorithmInfo(jws.header.alg, ctx)?.quantumSafe !== false) return [];
+  const list = readLegacyList(ctx.legacyReceipts, ctx);
+  if (!list.ok) return [check(LEGACY_CHECK, false, list.reason)];
+  const listed = list.fingerprints.has(tokenFingerprint(token));
+  return [
+    check(
+      LEGACY_CHECK,
+      listed,
+      listed
+        ? `${jws.header.alg} receipt is on the bank's list of pre-switch receipts, signed with ${list.alg}`
+        : `not on the bank's ${list.alg}-signed list of pre-switch ${jws.header.alg} receipts: the bank never issued it`,
+    ),
+  ];
+}
+
+function signatureChecks(token: string, jws: DecodedJws, ctx: AuthenticityContext): { checks: Check[]; verifyMs: number } {
   const published = ctx.jwks.keys.map((k) => k.alg);
   const algPublished = (published as string[]).includes(jws.header.alg);
   const key: PublicJwk | undefined = ctx.jwks.keys.find((k) => k.kid === jws.header.kid);
@@ -27,6 +61,7 @@ function signatureChecks(jws: DecodedJws, ctx: VerifyContext): { checks: Check[]
         signatureOk,
         signatureOk ? `${jws.header.alg} signature verifies against the bank key` : key ? 'signature does not match: the token was not signed by the bank or was altered' : 'no trusted key to check against',
       ),
+      ...legacyCheck(token, jws, ctx),
     ],
   };
 }
@@ -72,10 +107,10 @@ export function verifyReceipt(token: string, ctx: VerifyContext): Verification {
     };
   }
   const { jws } = decoded;
-  const signature = signatureChecks(jws, ctx);
+  const signature = signatureChecks(token, jws, ctx);
   const checks = [check('Token parses', true, 'three base64url JSON segments'), ...signature.checks, ...claimChecks(jws.payload, ctx)];
   const failed = checks.find((c) => !c.ok);
-  const info = isAlgorithmId(jws.header.alg) ? ctx.algorithms.get(jws.header.alg)?.info : undefined;
+  const info = algorithmInfo(jws.header.alg, ctx);
   return {
     accepted: !failed,
     reason: failed ? `${failed.name}: ${failed.detail}` : 'all checks passed',
@@ -88,4 +123,12 @@ export function verifyReceipt(token: string, ctx: VerifyContext): Verification {
     verifyMs: signature.verifyMs,
     claims: jws.payload,
   };
+}
+
+export function checkAuthenticity(token: string, ctx: AuthenticityContext, at: string): Recheck {
+  const decoded = decodeJws(token);
+  if (!decoded.ok) return { at, ok: false, detail: decoded.reason, checks: [check('Token parses', false, decoded.reason)] };
+  const { checks } = signatureChecks(token, decoded.jws, ctx);
+  const failed = checks.find((c) => !c.ok);
+  return { at, ok: !failed, detail: failed ? `${failed.name}: ${failed.detail}` : 'still verifies with the bank keys published today', checks };
 }
