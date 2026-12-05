@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { storeApi } from './api';
+import { BrandMark, SITES, useSiteIdentity } from './brand';
 import { RotateIcon, TimerIcon } from './icons';
 import { AlgBadge, ScreenNav, errorText, eur, time, usePolling } from './shared';
 import { PQ_ALGORITHMS, type AlgorithmProfile, type MigrationMode, type PostQuantumAlgorithmId } from './types';
@@ -112,6 +113,7 @@ function AlgorithmTable({ profiles, onBenchmark, benchmarking }: { profiles: Alg
 }
 
 export function BankConsole() {
+  useSiteIdentity('bank');
   const state = usePolling(storeApi.bankState, POLL_MS);
   const algorithms = usePolling(storeApi.algorithms, POLL_MS * 2);
   const [busy, setBusy] = useState<string | null>(null);
@@ -143,27 +145,35 @@ export function BankConsole() {
     <div className="sf-bank">
       <ScreenNav current="#/bank" />
 
-      <header className="sf-bank-header sf-bank-container">
-        <div>
-          <p className="sf-bank-crumb">Dystopia Bank / Payment receipts</p>
-          <h1>Signing policy</h1>
-        </div>
-        <div className="sf-bank-header-side">
-          <dl className="sf-bank-kpis">
-            <div>
-              <dt>Giulia's balance</dt>
-              <dd>{eur(state.data?.customer.balance)}</dd>
-            </div>
-            <div>
-              <dt>Paid to brainrot.store</dt>
-              <dd>{eur(state.data?.merchant.received)}</dd>
-            </div>
-          </dl>
+      <header className="sf-bank-masthead">
+        <div className="sf-bank-container sf-bank-masthead-inner">
+          <a className="sf-bank-brand" href="#/bank" aria-label={`${SITES.bank.name} ${SITES.bank.area}`}>
+            <BrandMark site="bank" size={32} />
+            <span className="sf-bank-brand-name">{SITES.bank.name}</span>
+            <span className="sf-bank-brand-area">{SITES.bank.area}</span>
+          </a>
           <button className="sf-bank-btn sf-bank-btn-quiet" disabled={busy !== null} onClick={() => act('reset', storeApi.resetDemo)}>
             <RotateIcon size={16} /> Reset demo
           </button>
         </div>
       </header>
+
+      <div className="sf-bank-header sf-bank-container">
+        <div>
+          <p className="sf-bank-crumb">Payment receipts</p>
+          <h1>Signing policy</h1>
+        </div>
+        <dl className="sf-bank-kpis">
+          <div>
+            <dt>Giulia's balance</dt>
+            <dd>{eur(state.data?.customer.balance)}</dd>
+          </div>
+          <div>
+            <dt>Paid to brainrot.store</dt>
+            <dd>{eur(state.data?.merchant.received)}</dd>
+          </div>
+        </dl>
+      </div>
 
       <main className="sf-bank-container sf-bank-main">
         {(state.error || actionError) && <div className="sf-bank-alert" role="alert">{state.error ?? actionError}</div>}

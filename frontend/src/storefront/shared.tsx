@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BrandMark, SITES, type SiteId } from './brand';
 import { decodeSegment } from './forge';
 import type { Check, Money } from './types';
 
@@ -84,19 +85,20 @@ export function TokenView({ token, maxSignature = 180 }: { token: string; maxSig
   );
 }
 
-const SCREENS = [
-  { hash: '#/shop', label: 'Shop', who: 'Customer' },
-  { hash: '#/merchant', label: 'Merchant', who: 'brainrot.store' },
-  { hash: '#/bank', label: 'Bank', who: 'Dystopia Bank' },
+const SCREENS: { hash: string; label: string; site: SiteId }[] = [
+  { hash: '#/shop', label: 'Shop', site: 'shop' },
+  { hash: '#/merchant', label: 'Merchant', site: 'merchant' },
+  { hash: '#/bank', label: 'Bank', site: 'bank' },
 ];
 
-export function ScreenNav({ current, dark = false }: { current: string; dark?: boolean }) {
+export function ScreenNav({ current }: { current: string }) {
   return (
-    <nav className={`sf-screen-nav ${dark ? 'dark' : ''}`} aria-label="Demo screens">
+    <nav className="sf-screen-nav" aria-label="Demo screens">
       {SCREENS.map((s) => (
-        <a key={s.hash} href={s.hash} className={current === s.hash ? 'active' : ''}>
+        <a key={s.hash} href={s.hash} className={current === s.hash ? 'active' : ''} aria-current={current === s.hash ? 'page' : undefined}>
+          <BrandMark site={s.site} size={16} />
           <strong>{s.label}</strong>
-          <span>{s.who}</span>
+          <span>{s.site === 'merchant' ? SITES.merchant.area : SITES[s.site].name}</span>
         </a>
       ))}
     </nav>

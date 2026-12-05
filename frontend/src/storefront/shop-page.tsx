@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AttackerPanel } from './attacker-panel';
 import { storeApi } from './api';
+import { BrandMark, SITES, useSiteIdentity } from './brand';
 import { BagIcon, CheckIcon, CloseIcon, LockIcon, TerminalIcon } from './icons';
 import { AlgBadge, CheckList, ScreenNav, TokenView, errorText, eur } from './shared';
 import type { CheckoutResult, Product } from './types';
@@ -119,6 +120,10 @@ function CheckoutModal({ product, onClose }: { product: Product; onClose: () => 
 
         {state.step === 'otp' && (
           <>
+            <div className="sf-shop-bank-step">
+              <BrandMark site="bank" size={24} />
+              <span>{SITES.bank.name} · secure payment check</span>
+            </div>
             <h2 id="sf-checkout-title" className="sf-shop-modal-title">Confirm with your bank</h2>
             <p className="sf-shop-muted">
               Dystopia Bank sent a one-time code to approve {eur({ currency: 'EUR', amount: state.total })}. Sandbox code: 123.
@@ -182,6 +187,7 @@ export function ShopPage() {
   const [error, setError] = useState<string | null>(null);
   const [buying, setBuying] = useState<Product | null>(null);
   const [attackerOpen, setAttackerOpen] = useState(false);
+  useSiteIdentity('shop');
 
   useEffect(() => {
     storeApi.products().then(setProducts, (err) => setError(errorText(err)));
@@ -191,7 +197,10 @@ export function ShopPage() {
     <div className="sf-shop">
       <ScreenNav current="#/shop" />
       <header className="sf-shop-header">
-        <a className="sf-shop-wordmark" href="#/shop" aria-label="brainrot.store home">brainrot.store</a>
+        <a className="sf-shop-wordmark" href="#/shop" aria-label="brainrot.store home">
+          <BrandMark site="shop" size={30} />
+          brainrot.store
+        </a>
         <nav className="sf-shop-header-actions" aria-label="Shop">
           <button className="sf-shop-btn sf-shop-btn-quiet" onClick={() => setAttackerOpen(true)}>
             <TerminalIcon size={16} /> Attacker

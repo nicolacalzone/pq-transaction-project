@@ -54,3 +54,24 @@ export const TimerIcon = ({ size }: { size?: number }) => (
     <path d="M12 9v4l2.5 2M9.5 2.5h5" />
   </Icon>
 );
+
+export const AlertIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 4l9 16H3z" />
+    <path d="M12 10v4M12 17h.01" />
+  </Icon>
+);
+
+export const BanIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M6 6l12 12" />
+  </Icon>
+);
+
+export const BankIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4 9.5L12 5l8 4.5z" />
+    <path d="M6.5 12v5M12 12v5M17.5 12v5M4 20h16" />
+  </Icon>
+);
