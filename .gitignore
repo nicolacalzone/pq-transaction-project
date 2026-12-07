@@ -34,3 +34,6 @@ storefront-demo-v2/storefront-demo/.env
 
 # Copy-editor backups
 *.bak
+
+# Peer review deck: kept locally only, not published
+FOR_THE_PEER_REVIEW/

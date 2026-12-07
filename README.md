@@ -16,11 +16,8 @@ One-day fintech hackathon project (Milan, 5 December 2026), on the theme "make d
 
 **How the switch works.** The bank has two modes: *classical* (signs RS256) and *hybrid* (signs ML-DSA-65). On switching to hybrid, the bank publishes the fingerprints of every RSA receipt it issued before the switch, as a list signed with the new key. The merchant then requires both halves: the post-quantum signature, and an RSA signature that is on that list. Old receipts stay valid, new RSA forgeries fail, and the checkout code in the browser never changes. Hybrid is only safe when both servers are updated: the bank must add the post-quantum signature and the merchant must require it.
 
-## For the peer reviewer
+## Honest limits
 
-Start with **[FOR_THE_PEER_REVIEW/peer-review-slides.pdf](FOR_THE_PEER_REVIEW/peer-review-slides.pdf)**: 8 slides that walk through a genuine purchase, a forged receipt, and the fix, using screenshots from one recorded run of the app. The same deck is in `FOR_THE_PEER_REVIEW/index.html` if you want to click through it in a browser (arrow keys to navigate).
-
-Honest limits:
 - The RSA key is a **toy 80-bit key** (`SEAL_RSA_BITS`) so the browser can factor it live. It stands in for RSA-2048, which nobody has publicly broken.
 - ML-DSA and SLH-DSA come from an **unaudited** pure-JS library from the noble family: proof of concept only.
 - The demo runs on a **mock bank** (SQLite) by default; the Open Bank Project sandbox is supported behind the same interface.
@@ -53,7 +50,6 @@ backend/                Express 5 + TypeScript API
   src/authz/            signed payment-authorization tokens for the older banking UI
 frontend/               React 19 + Vite + TypeScript
   src/storefront/       shop (with attacker console), merchant console, bank console
-FOR_THE_PEER_REVIEW/    peer review deck (PDF + HTML) and screenshots
 storefront-demo-v2/     earlier prototype and the live pitch presentation
 docs/                   challenge brief, concept notes, OBP sandbox guide, demo script
 notes/decisions.md      decisions made during the day
