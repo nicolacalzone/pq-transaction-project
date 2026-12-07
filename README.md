@@ -50,7 +50,7 @@ backend/                Express 5 + TypeScript API
   src/authz/            signed payment-authorization tokens for the older banking UI
 frontend/               React 19 + Vite + TypeScript
   src/storefront/       shop (with attacker console), merchant console, bank console
-storefront-demo-v2/     earlier prototype and the live pitch presentation
+demo/slides/            pitch deck: PDF copy, live HTML (node demo/slides/server.js), jury answers
 docs/                   challenge brief, concept notes, OBP sandbox guide, demo script
 notes/decisions.md      decisions made during the day
 data/                   fake test data only (SQLite files are git-ignored)

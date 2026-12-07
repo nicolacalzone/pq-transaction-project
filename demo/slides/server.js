@@ -5,12 +5,10 @@
 // storefront (Stripe + OBP) and to Seal Lab (toy RSA forgery), so the deck
 // itself holds no payment logic.
 //
-// Run from the hack-the-transaction directory:
-//   npm run stripe-mock    # :12111
-//   npm run sandbox        # :4010
-//   npm run storefront     # :3300
-//   npm run seal-lab       # :3200
-//   npm run presentation   # :3400
+// Run from the repo root:
+//   node demo/slides/server.js   # :3400
+// The live parts need the storefront (:3300) and Seal Lab (:3200) from the
+// earlier prototype, which is not in this repo.
 
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';

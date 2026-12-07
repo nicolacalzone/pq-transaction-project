@@ -1,6 +1,8 @@
-# Presentation — the seven-slide deck
+# Pitch deck
 
 A light, fixed 16:9 deck, implemented in HTML with live data and canvas animation.
+
+A static copy of all ten slides is in [slides.pdf](slides.pdf) (screenshots of the deck, without the live parts).
 
 | # | Slide | What runs |
 | --- | --- | --- |
@@ -14,19 +16,17 @@ A light, fixed 16:9 deck, implemented in HTML with live data and canvas animatio
 
 ## Run
 
-```bash
-cd ~/repos/_triuzzi-labs/hack-the-transaction
+From the repo root:
 
-npm run stripe-mock    # :12111
-npm run sandbox        # :4010
-npm run storefront     # :3300
-npm run seal-lab       # :3200
-npm run presentation   # :3400
-open http://localhost:3400
+```bash
+node demo/slides/server.js   # :3400
 ```
 
-The deck proxies to the storefront (`/api/store/*`) and Seal Lab (`/api/seal/*`),
-so those two must be up for the live parts.
+Open http://localhost:3400. The slides and animations work on their own. The
+live parts proxy to the storefront (`/api/store/*`, `STORE_URL`, default :3300)
+and Seal Lab (`/api/seal/*`, `SEAL_URL`, default :3200) from the earlier
+prototype, which is not in this repo; without them the live buttons return an
+error. Spoken script: [docs/pitch/demo-script-7min.md](../../docs/pitch/demo-script-7min.md).
 
 ## Controls
 
@@ -42,7 +42,8 @@ accepts it. If Alice cannot cover a payment, the deck reseeds the bank first.
 ## Files
 
 ```
-presentation/
+demo/slides/
+  slides.pdf             static copy of the deck, one page per slide
   server.js              static server + proxy to storefront and Seal Lab
   public/index.html      seven slides
   public/styles.css      the light deck language
