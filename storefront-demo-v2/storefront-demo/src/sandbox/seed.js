@@ -101,7 +101,7 @@ function buildSeedData({ password }) {
         value: '3200.00',
         new_balance: '3700.00',
       },
-      counterparty: { name: 'Bending Spoons' },
+      counterparty: { name: 'Acme Corp' },
     },
     {
       bank_id: SEED_BANK.bank_id,

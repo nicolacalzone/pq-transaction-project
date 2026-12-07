@@ -67,14 +67,12 @@ npm run presentation   # :3400
 
 `bash scripts/record-demo.sh [file] [seconds]` records the screen with
 `screencapture -v` (macOS may ask for Screen Recording permission). The static
-deck is exported to PDF from Diagram.
+deck is exported to PDF from the HTML deck.
 
 ## Notes
 
 - `.env` holds the OBP sandbox credentials. Keep it private; do not commit it.
 - The sandbox seeds itself on first start and writes `data/sandbox.json`.
-- The design source is the Diagram board **Storefront Live — Slides**:
-  `https://diagram.bendingspoons.com/r/room-23b0b526-3448-4b6d-a4b9-3105f3a6a720?title=Storefront+Live+—+Slides`
 - The toy RSA key in Seal Lab is 80 bits and exists to be broken. Never use it
   for anything real.
 - `presentation/QA.md` has the answers for the jury.

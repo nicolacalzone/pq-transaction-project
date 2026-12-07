@@ -1,6 +1,6 @@
 // Presentation — the five-part deck.
 //
-// A light, fixed 16:9 deck that runs the same story as the Diagram board:
+// A light, fixed 16:9 deck:
 // payment, seal, break, migration, provider. The live parts proxy to the
 // storefront (Stripe + OBP) and to Seal Lab (toy RSA forgery), so the deck
 // itself holds no payment logic.

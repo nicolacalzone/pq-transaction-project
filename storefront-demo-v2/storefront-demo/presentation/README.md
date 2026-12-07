@@ -1,7 +1,6 @@
 # Presentation — the seven-slide deck
 
-A light, fixed 16:9 deck. The same story as the Diagram board **Storefront Live —
-Slides**, implemented in HTML with live data and canvas animation.
+A light, fixed 16:9 deck, implemented in HTML with live data and canvas animation.
 
 | # | Slide | What runs |
 | --- | --- | --- |
