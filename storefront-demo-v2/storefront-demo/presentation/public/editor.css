@@ -1,0 +1,147 @@
+:root {
+  --paper: #f6f5f1;
+  --ground: #e9e7e1;
+  --ink: #141414;
+  --muted: #6d6c66;
+  --line: #ddd9d0;
+  --accent: #1f4bff;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: rgba(246, 245, 241, 0.96);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+
+.bar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.bar-title strong {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.bar-title span {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-actions button {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: 600 12px var(--sans);
+  cursor: pointer;
+}
+
+.bar-actions button:hover {
+  border-color: var(--ink);
+}
+
+#save {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+#status {
+  margin-right: 8px;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+main {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.frame {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 24px 50px -34px rgba(0, 0, 0, 0.7);
+}
+
+.frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.fields {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font: 600 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: 13px/1.45 var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}

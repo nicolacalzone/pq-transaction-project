@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Seal Lab — a payment is an instruction with a seal</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">◈</span>
+      <div>
+        <h1>SEAL LAB</h1>
+        <p>a payment is an instruction with a seal</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="mode-switch" role="group" aria-label="Seal algorithm">
+        <button id="mode-rs256" class="mode-btn" data-mode="rs256">RS256 · today</button>
+        <button id="mode-hybrid" class="mode-btn" data-mode="hybrid">Hybrid · accept both</button>
+        <button id="mode-es256" class="mode-btn" data-mode="es256">ES256 · enforced</button>
+      </div>
+      <button id="reset" class="ghost-btn" title="Reset orders, ledger and replay cache, and reseed the bank accounts">Reset</button>
+    </div>
+  </header>
+
+  <section class="thesis">
+    <p>
+      RSA is not broken. But every seal in a payment is an RS256 signature whose
+      <em>public</em> key is published by design. If the modulus can be factored,
+      the private key follows — and the merchant will ship goods against an
+      instruction no bank ever issued.
+    </p>
+    <p class="thesis-sub">
+      This app runs a real sandbox payment through the Open Bank Project rail,
+      then breaks its seal in the browser. Flip the seal to ES256 and the same
+      forgery is rejected.
+    </p>
+  </section>
+
+  <div class="rail-status" id="rail-status">connecting to the bank…</div>
+
+  <section class="grid">
+
+    <article class="card bank">
+      <header class="card-head">
+        <h2>The bank</h2>
+        <span class="tag">Open Bank Project sandbox</span>
+      </header>
+
+      <div class="balances" id="balances"></div>
+
+      <h3>Orders at Acme Store</h3>
+      <ul class="orders" id="orders"></ul>
+
+      <details class="jwks">
+        <summary>Published JWKS — the key the merchant trusts</summary>
+        <pre id="jwks"></pre>
+        <p class="note">
+          This is public by design: it is how anyone verifies a seal. It is also
+          everything an attacker needs to forge one.
+        </p>
+      </details>
+    </article>
+
+    <article class="card merchant">
+      <header class="card-head">
+        <h2>The merchant</h2>
+        <span class="tag" id="policy-tag">policy: RS256</span>
+      </header>
+
+      <div class="verdict" id="verdict">
+        <p class="verdict-title">Waiting for an instruction</p>
+        <p class="verdict-body">Pay an order, or forge a seal, to see the merchant's decision.</p>
+      </div>
+
+      <div class="checks" id="checks"></div>
+
+      <details class="token-box" id="token-box" hidden>
+        <summary>Instruction (JWT)</summary>
+        <pre id="token"></pre>
+      </details>
+    </article>
+  </section>
+
+  <section class="card bench">
+    <header class="card-head">
+      <h2>Break bench</h2>
+      <span class="tag danger">toy key · for demonstration only</span>
+    </header>
+
+    <ol class="steps">
+      <li><b>Publish</b> the modulus in the JWKS.</li>
+      <li><b>Factor</b> it with Pollard's rho, in this browser.</li>
+      <li><b>Forge</b> a "payment succeeded" seal with the recovered key.</li>
+      <li><b>Send</b> it to the merchant and see what ships.</li>
+    </ol>
+
+    <div class="bench-controls">
+      <label>
+        Forge an instruction for
+        <select id="attack-order"></select>
+      </label>
+      <button id="forge" class="primary-btn">Factor &amp; forge</button>
+      <button id="send-forged" class="danger-btn" disabled>Send forged seal to merchant</button>
+    </div>
+
+    <div class="bench-progress" id="bench-progress" hidden></div>
+
+    <div class="bench-output" id="bench-output" hidden>
+      <div class="fact">
+        <span class="fact-label">modulus bits</span>
+        <span class="fact-value" id="fact-bits">—</span>
+      </div>
+      <div class="fact">
+        <span class="fact-label">factored in</span>
+        <span class="fact-value" id="fact-time">—</span>
+      </div>
+      <div class="fact wide">
+        <span class="fact-label">p</span>
+        <code id="fact-p">—</code>
+      </div>
+      <div class="fact wide">
+        <span class="fact-label">q</span>
+        <code id="fact-q">—</code>
+      </div>
+      <div class="fact wide">
+        <span class="fact-label">recovered private exponent d</span>
+        <code id="fact-d">—</code>
+      </div>
+    </div>
+  </section>
+
+  <section class="card ledger-card">
+    <header class="card-head">
+      <h2>What actually moved</h2>
+      <span class="tag">ledger</span>
+    </header>
+    <table class="ledger">
+      <thead>
+        <tr><th>time</th><th>origin</th><th>order</th><th>amount</th><th>accepted</th><th>money moved</th><th>reason</th></tr>
+      </thead>
+      <tbody id="ledger"></tbody>
+    </table>
+    <p class="note">
+      A forged seal that is accepted ships goods while the bank balance stays
+      still. That is the loss, and it is why authenticity — not confidentiality —
+      is the payments risk in an RSA break.
+    </p>
+  </section>
+
+  <section class="card audit-card">
+    <header class="card-head">
+      <h2>Audit trail</h2>
+      <span class="tag">append-only</span>
+    </header>
+    <ul class="audit" id="audit"></ul>
+  </section>
+
+  <footer>
+    <p>
+      Seal Lab · sample app for <b>Hack the Transaction</b> · the RSA key is an
+      80-bit toy with a truncated digest, built to be factored on stage; the
+      ES256 key is a real P-256 key. Real RS256 uses a ≥2048-bit modulus — the
+      forgery is the same, only the size is shrunk so you can watch it happen.
+      Never use the toy key for anything that matters.
+    </p>
+  </footer>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

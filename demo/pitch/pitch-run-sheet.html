@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum-Safe Receipts Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+<style>
+:root {
+  /* Layout: a stage manager's cue sheet. Sticky clock and 7-minute strip on top; one row per cue below: timecode | do | say. */
+  --paper: #f3f4f7;
+  --surface: #ffffff;
+  --ink: #101a2c;
+  --muted: #5a6577;
+  --rule: #d9dde5;
+  --gold: #8a600e;
+  --gold-soft: #f6ecd3;
+  --c-slide: #5a6577;
+  --c-shop: #c0124f;
+  --c-merchant: #7a4b36;
+  --c-bank: #0b2545;
+  --good: #1b7a48;
+  --bad: #b42318;
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bar-h: 132px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0c121c;
+    --surface: #131b28;
+    --ink: #e6e9ef;
+    --muted: #9ba6b7;
+    --rule: #273246;
+    --gold: #dcb862;
+    --gold-soft: #2a2414;
+    --c-slide: #9ba6b7;
+    --c-shop: #ff6198;
+    --c-merchant: #d9a184;
+    --c-bank: #93b3ea;
+    --good: #4fc58c;
+    --bad: #ff7b6c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0c121c;
+  --surface: #131b28;
+  --ink: #e6e9ef;
+  --muted: #9ba6b7;
+  --rule: #273246;
+  --gold: #dcb862;
+  --gold-soft: #2a2414;
+  --c-slide: #9ba6b7;
+  --c-shop: #ff6198;
+  --c-merchant: #d9a184;
+  --c-bank: #93b3ea;
+  --good: #4fc58c;
+  --bad: #ff7b6c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 520px) { .wrap { padding: 0 16px; } }
+
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; font-stretch: 80%; line-height: 1.02; }
+h2 { font-size: 1.7rem; font-weight: 750; font-stretch: 85%; line-height: 1.1; }
+h3 { font-size: 1.3rem; font-weight: 700; font-stretch: 90%; line-height: 1.2; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+
+/* Masthead */
+.masthead { padding-top: 40px; padding-bottom: 28px; display: grid; gap: 16px; }
+.kicker { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.thesis { font-size: 1.18rem; max-width: 64ch; color: var(--ink); }
+.thesis q { font-style: italic; }
+.beats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+.beats li { padding: 14px 18px 4px 0; display: grid; gap: 4px; align-content: start; }
+.beats li + li { padding-left: 18px; border-left: 1px solid var(--rule); }
+.beats .b-n { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.beats strong { font-family: var(--font-display); font-stretch: 85%; font-size: 1.2rem; font-weight: 750; }
+.beats span.b-d { color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 760px) {
+  .beats { grid-template-columns: 1fr; }
+  .beats li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+}
+.cast { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.92rem; color: var(--muted); }
+.cast li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cast code { color: var(--ink); overflow-wrap: anywhere; }
+.alert { border-left: 4px solid var(--bad); background: var(--surface); padding: 10px 14px; font-size: 0.95rem; max-width: 72ch; }
+.alert a { font-weight: 600; }
+
+/* Chips and inline UI labels */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.02em; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.slide { color: var(--c-slide); }
+.chip.shop { color: var(--c-shop); }
+.chip.merchant { color: var(--c-merchant); }
+.chip.bank { color: var(--c-bank); }
+.ui { font-weight: 600; background: var(--gold-soft); padding: 0 4px; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.alg { font-family: var(--font-mono); font-size: 0.82em; font-weight: 600; padding: 1px 6px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.alg.bad { color: var(--bad); }
+.alg.good { color: var(--good); }
+.ok { color: var(--good); font-weight: 700; }
+.no { color: var(--bad); font-weight: 700; }
+
+/* Sticky clock bar */
+.clockbar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 16px -14px rgba(0, 0, 0, 0.5); }
+.clock-inner { padding-top: 10px; padding-bottom: 8px; display: grid; gap: 8px; }
+.clock-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.btn { font: inherit; font-size: 0.9rem; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); min-width: 9.5em; }
+.timer { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.elapsed { font-size: 1.6rem; font-weight: 600; min-width: 3.2ch; }
+.timer .of { color: var(--muted); font-size: 0.95rem; }
+.timer.over .elapsed { color: var(--bad); }
+.now { flex: 1 1 320px; min-width: 0; font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.now .lab { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 600; align-self: center; }
+.now b { font-weight: 600; }
+.now .next { color: var(--muted); }
+.follow { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--muted); cursor: pointer; }
+.follow input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+.strip-wrap { position: relative; padding-bottom: 18px; }
+.strip { display: grid; gap: 2px; height: 32px; }
+.seg { container-type: inline-size; container-name: seg; min-width: 0; border: 0; margin: 0; padding: 0 6px; font: inherit; font-size: 0.74rem; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 6px; overflow: hidden; color: var(--ink); background: var(--surface); border-bottom: 3px solid var(--c-slide); }
+.seg.kind-live { background: var(--gold-soft); border-bottom-color: var(--gold); }
+.seg.kind-spare { background: transparent; border: 1px dashed var(--rule); border-bottom-width: 3px; }
+.seg:first-child { border-top-left-radius: 5px; }
+.seg:last-child { border-top-right-radius: 5px; }
+.seg:hover { outline: 1px solid var(--ink); outline-offset: -1px; }
+.seg.is-now { background: var(--ink); color: var(--paper); }
+.seg-n { font-family: var(--font-mono); font-weight: 600; }
+.seg-name { display: none; white-space: nowrap; }
+@container seg (min-width: 88px) { .seg-name { display: inline; } }
+.needle { position: absolute; top: -3px; width: 2px; height: 38px; background: var(--bad); left: 0; pointer-events: none; transform: translateX(-1px); }
+.ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); }
+.ticks span { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+
+/* Sections */
+main section { padding-top: 48px; display: grid; gap: 18px; scroll-margin-top: calc(var(--bar-h) + 12px); }
+.section-head { display: grid; gap: 6px; }
+.section-head p { color: var(--muted); max-width: 68ch; }
+
+/* Cues */
+.cues { display: grid; gap: 0; border-top: 2px solid var(--ink); }
+.cue { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 20px; padding: 22px 0 24px; border-bottom: 1px solid var(--rule); scroll-margin-top: calc(var(--bar-h) + 12px); position: relative; }
+.cue::before { content: ""; position: absolute; left: -14px; top: 22px; bottom: 24px; width: 4px; border-radius: 2px; background: transparent; }
+.cue.is-now::before { background: var(--bad); }
+.cue-time { display: grid; align-content: start; gap: 2px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tc { font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
+.dur { font-size: 0.82rem; color: var(--muted); }
+.cue-kind { margin-top: 6px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; color: var(--muted); }
+.cue[data-kind="live"] .cue-kind { color: var(--gold); }
+.cue-main { display: grid; gap: 14px; min-width: 0; }
+.cue-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.cue-n { font-family: var(--font-mono); font-size: 0.9rem; color: var(--muted); font-weight: 500; margin-right: 6px; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.slide-title { font-size: 0.92rem; color: var(--muted); font-style: italic; }
+.beat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; }
+.beat + .beat { padding-top: 14px; border-top: 1px dashed var(--rule); }
+.lab { display: block; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--muted); margin-bottom: 4px; font-style: normal; }
+.do ol, .do ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.95rem; }
+.do p { font-size: 0.95rem; }
+.say { margin: 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--gold); }
+.say p { font-size: 1.08rem; line-height: 1.55; max-width: 62ch; }
+.watch { font-size: 0.9rem; color: var(--muted); padding: 8px 12px; background: var(--surface); border-radius: 6px; border: 1px solid var(--rule); max-width: 80ch; }
+.watch b { color: var(--ink); }
+@media (max-width: 760px) {
+  .cue { grid-template-columns: 1fr; gap: 10px; }
+  .cue-time { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 12px; }
+  .cue-kind { margin-top: 0; }
+  .beat { grid-template-columns: 1fr; gap: 10px; }
+  .cue::before { left: -10px; }
+}
+
+/* Checklist */
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 2px solid var(--ink); }
+.checklist li { border-bottom: 1px solid var(--rule); }
+.checklist label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 12px 0; cursor: pointer; align-items: start; }
+.checklist input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--good); }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
+.checklist code { overflow-wrap: anywhere; }
+.row-actions { display: flex; gap: 10px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border-top: 2px solid var(--ink); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td:first-child { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+
+/* Q&A */
+.qa { margin: 0; display: grid; gap: 0; border-top: 2px solid var(--ink); }
+.qa > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.qa dt { font-weight: 600; }
+.qa dd { margin: 0; color: var(--ink); }
+@media (max-width: 760px) { .qa > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* Plan B */
+.planb { list-style: none; margin: 0; padding: 0; display: grid; border-top: 2px solid var(--ink); }
+.planb li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.planb .sym { font-weight: 600; }
+@media (max-width: 760px) { .planb li { grid-template-columns: 1fr; gap: 4px; } }
+
+footer.foot { padding-top: 40px; padding-bottom: 56px; color: var(--muted); font-size: 0.88rem; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="masthead wrap">
+  <p class="kicker">Run sheet · 7:00 on stage · live demo</p>
+  <h1>Quantum-safe payment receipts</h1>
+  <p class="thesis">A forged <q>payment succeeded</q> gets a shop to ship for free. We break the bank’s RSA key on stage, then switch the bank to post-quantum signatures live, without stopping a single payment.</p>
+  <ol class="beats">
+    <li><span class="b-n">Beat 1 · cues 01–03</span><strong>It works</strong><span class="b-d">Giulia pays €49.90. The bank signs an RS256 receipt, the shop checks it and ships.</span></li>
+    <li><span class="b-n">Beat 2 · cues 04–05</span><strong>It breaks</strong><span class="b-d">The attacker factors the bank’s public key, signs their own receipt and gets €189 of plush for nothing.</span></li>
+    <li><span class="b-n">Beat 3 · cues 06–09</span><strong>It’s fixed, live</strong><span class="b-d">Hybrid mode: ML-DSA-65 signs, RSA only counts if the bank vouched for it. Swap again any time.</span></li>
+  </ol>
+  <ul class="cast" aria-label="Screens used on stage">
+    <li><span class="chip slide">Slide</span><code>localhost:3400</code> the HTML deck</li>
+    <li><span class="chip shop">Shop</span><code>localhost:5173/#/shop</code> brainrot.store + Attacker</li>
+    <li><span class="chip merchant">Merchant</span><code>/#/merchant</code> seller console</li>
+    <li><span class="chip bank">Bank</span><code>/#/bank</code> Dystopia Bank treasury</li>
+  </ul>
+  <p class="alert">Three deck slides contradict the website (shop and bank names, and ES256 as the target algorithm). <a href="#deck-fixes">Fix in the deck</a> before you rehearse.</p>
+</header>
+
+<div class="clockbar" id="clockbar" role="region" aria-label="Rehearsal clock">
+  <div class="wrap clock-inner">
+    <div class="clock-row">
+      <button type="button" class="btn primary" id="btn-start">Start rehearsal</button>
+      <button type="button" class="btn" id="btn-reset">Reset</button>
+      <div class="timer" id="timer" aria-live="off"><output class="elapsed" id="elapsed" for="btn-start">0:00</output><span class="of">/ 7:00</span></div>
+      <p class="now"><span class="lab">Now</span><b id="now-name">Every purchase ends with a signature</b><span class="next" id="next-line">Next at 0:40 · How the bank signs</span></p>
+      <label class="follow" for="follow"><input type="checkbox" id="follow" checked> Follow along</label>
+    </div>
+    <div class="strip-wrap">
+      <div class="strip" id="strip" aria-label="Cues on a 7-minute timeline"></div>
+      <div class="needle" id="needle" aria-hidden="true"></div>
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section id="script" aria-labelledby="script-title">
+    <div class="section-head">
+      <h2 id="script-title">The script</h2>
+      <p>Ten cues, 7:00 in total. Clicks on the left, words on the right. Live cues are the ones in gold on the strip. Space bar starts and pauses the clock; click a cue on the strip to jump to it.</p>
+    </div>
+
+    <div class="cues">
+
+      <article class="cue" id="cue-1" data-start="0" data-end="40" data-short="Hook" data-kind="slide">
+        <div class="cue-time"><span class="tc">0:00</span><span class="dur">40 s</span><span class="cue-kind">Slides</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">01</span><span class="cue-title">Every purchase ends with a signature</span></h3>
+            <ul class="chips"><li class="chip slide">Slide 01</li></ul>
+            <span class="slide-title">The store ships when the bank says paid.</span>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Slide 01 on screen. Leave the deck’s <span class="ui">Run the payment</span> button alone.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Every online purchase ends the same way. You pay, your bank sends the shop a signed confirmation, <em>payment succeeded</em>, and the shop ships. Nobody at the shop calls the bank. They trust a signature. This week, US and UK cyber agencies said AI labs have found weaknesses in cryptography in use today, and they haven’t said which algorithms. So what happens to that signature the day it breaks?”</p></blockquote>
+          </div>
+          <p class="watch"><b>Watch out:</b> the agencies line comes from the slide. Only say it if you can name the source when a judge asks.</p>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-2" data-start="40" data-end="65" data-short="Signing" data-kind="slide">
+        <div class="cue-time"><span class="tc">0:40</span><span class="dur">25 s</span><span class="cue-kind">Slides</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">02</span><span class="cue-title">How the bank signs</span></h3>
+            <ul class="chips"><li class="chip slide">Slide 02</li></ul>
+            <span class="slide-title">The bank signs every confirmation.</span>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Right arrow to slide 02. Let the seal animation play.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“The bank signs with RSA. Its public key is one huge number, <em>n</em>. Its secret key is the two primes behind it, <em>p</em> and <em>q</em>. Anyone can check a signature with n. Only someone who knows p and q can make one.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-3" data-start="65" data-end="105" data-short="Honest buy" data-kind="live">
+        <div class="cue-time"><span class="tc">1:05</span><span class="dur">40 s</span><span class="cue-kind">Live</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">03</span><span class="cue-title">An honest purchase</span></h3>
+            <ul class="chips"><li class="chip shop">Shop</li><li class="chip merchant">Merchant</li><li class="chip bank">Bank</li></ul>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol>
+                <li>Shop: <span class="ui">Buy now!</span> on <b>Tung Tung Tung Sahur</b> (€49.90), then <span class="ui">Pay €49.90</span>. Under €100, so the bank asks for no code.</li>
+                <li>Point at <span class="ui">Receipt signed with</span> <span class="alg bad">RS256 · quantum-vulnerable</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“This is brainrot.store, and Giulia banks with Dystopia Bank. She buys a Sahur figure for €49.90. The bank moves the money and signs a receipt with RSA.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol start="3">
+                <li>Merchant: the new receipt reads <span class="ui">Valid receipt: payment confirmed, ship it</span>, every check <span class="ok">✓</span>.</li>
+                <li>Bank: <span class="ui">Paid to brainrot.store</span> shows €49.90.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“The shop checks it against the keys the bank publishes. Eleven checks, from the signature to the amount to replays. All green, so it ships.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-4" data-start="105" data-end="130" data-short="Break" data-kind="slide">
+        <div class="cue-time"><span class="tc">1:45</span><span class="dur">25 s</span><span class="cue-kind">Slides</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">04</span><span class="cue-title">Split n, and you can sign</span></h3>
+            <ul class="chips"><li class="chip slide">Slide 03</li></ul>
+            <span class="slide-title">Split n, and you can sign.</span>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Back to the deck, right arrow to slide 03. Skip its <span class="ui">Factor &amp; forge</span> button.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Breaking it takes three steps. Download the public key: anyone can. Split n into p times q, which rebuilds the secret key. Then sign whatever you like. Our key is a toy, 80 bits, so it splits live on this laptop. The steps are the same for RSA-2048, and a large enough quantum computer running Shor’s algorithm would split that one too.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-5" data-start="130" data-end="195" data-short="Forgery" data-kind="live">
+        <div class="cue-time"><span class="tc">2:10</span><span class="dur">65 s</span><span class="cue-kind">Live</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">05</span><span class="cue-title">The forgery ships</span></h3>
+            <ul class="chips"><li class="chip shop">Shop · Attacker</li><li class="chip merchant">Merchant</li><li class="chip bank">Bank</li></ul>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol>
+                <li>Shop: <span class="ui">Attacker</span>. The target is already <b>Sahur giant plush · €189.00</b>.</li>
+                <li>Click <span class="ui">☠ Factor the bank key &amp; forge a receipt</span>. Point at p, q and the milliseconds in the log.</li>
+                <li>Verdict: <span class="ui">💸 Fraud succeeded: goods shipped, nothing paid</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“The attacker never touches the bank. They want the giant plush, €189, without paying. They download the bank’s public key and factor it: there are p and q, in milliseconds. They place an order and sign their own <em>payment succeeded</em>. The shop runs the same checks. All green. It ships.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol start="4">
+                <li>Merchant: the forged receipt is green. Click <span class="ui">Reconcile with the bank ledger</span>. It turns into <span class="ui">Valid signature, but no money: you were defrauded</span>, and <b>Defrauded (shipped, unpaid)</b> reads 1.</li>
+                <li>Bank: <span class="ui">Paid to brainrot.store</span> is still €49.90.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“It only shows up when the shop reconciles with the bank’s ledger: valid signature, no money. The bank still shows €49.90 received. The store ships. The bank moves nothing.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-6" data-start="195" data-end="235" data-short="Rollout" data-kind="slide">
+        <div class="cue-time"><span class="tc">3:15</span><span class="dur">40 s</span><span class="cue-kind">Slides</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">06</span><span class="cue-title">Swap without stopping payments</span></h3>
+            <ul class="chips"><li class="chip slide">Slide 04</li><li class="chip slide">Slide 05</li></ul>
+            <span class="slide-title">The rollout plan · One switch per system</span>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Deck, slide 04.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“So the bank has to leave RSA without stopping payments. Four steps, each reversible: double-lock the connection, re-lock stored keys, sign twice, fence off the old banks.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Slide 05. Leave <span class="ui">Test the old RS256 signature</span> alone.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Each system gets one switch: old, either, new. The middle position is the trap. While old signatures still pass, old forgeries pass too. Let me show you a transition without that hole.”</p></blockquote>
+          </div>
+          <p class="watch"><b>Watch out:</b> slide 05 names ES256 as the new algorithm. ES256 is ECDSA, which Shor’s algorithm breaks as well. Fix the slide, or say “post-quantum” and point at the switch only.</p>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-7" data-start="235" data-end="325" data-short="Hybrid, live" data-kind="live">
+        <div class="cue-time"><span class="tc">3:55</span><span class="dur">90 s</span><span class="cue-kind">Live</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">07</span><span class="cue-title">Hybrid, live</span></h3>
+            <ul class="chips"><li class="chip bank">Bank</li><li class="chip shop">Shop · Attacker</li><li class="chip merchant">Merchant</li></ul>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol>
+                <li>Bank, <b>Migration mode</b>: click <span class="ui">Hybrid</span>. ML-DSA-65 is already picked.</li>
+                <li>Point at <span class="ui">Now signing with</span> <span class="alg good">ML-DSA-65</span> and <span class="ui">RS256 only for 1 pre-switch receipt</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Live, no restart: the bank switches to hybrid. New receipts are signed with ML-DSA-65, the NIST post-quantum standard. And the bank freezes a list of every RSA receipt it really issued before the switch, and signs that list with ML-DSA.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol start="3">
+                <li>Shop, <span class="ui">Attacker</span>, run it again. Verdict: <span class="ui">🛡️ Fraud blocked by the merchant</span>.</li>
+                <li>Point at the checks: <b>Signature valid</b> <span class="ok">✓</span>, <b>Issued before RSA was frozen</b> <span class="no">✕</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“The attacker tries again. Same key, same maths, and the signature still checks out. But the shop now asks one more question: is this RSA receipt on the bank’s post-quantum list? It isn’t. Blocked.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol start="5">
+                <li>Close the attacker. <span class="ui">Buy now!</span> on <b>Sahur plush</b> (€29.90), pay. The receipt shows <span class="alg good">ML-DSA-65 · quantum-safe</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Real customers notice nothing. Giulia’s next purchase is signed with ML-DSA-65 and ships.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol start="6">
+                <li>Merchant: <span class="ui">Re-check with today’s bank keys</span>. The €49.90 receipt gets <span class="ui">still valid</span>; the first forgery gets <span class="ui">not valid now</span>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“And the receipts already in the books? Re-check them with today’s keys. Giulia’s first receipt still holds. The forgery that got through earlier is now flagged.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-8" data-start="325" data-end="365" data-short="Cost" data-kind="live">
+        <div class="cue-time"><span class="tc">5:25</span><span class="dur">40 s</span><span class="cue-kind">Live + slide</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">08</span><span class="cue-title">The algorithm is the easy part</span></h3>
+            <ul class="chips"><li class="chip bank">Bank</li><li class="chip slide">Slide 06</li></ul>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span>
+              <ol>
+                <li>Bank, <b>Algorithm registry</b>: <span class="ui">Run live benchmark</span>. Point at the signature bars and the four options in <b>Post-quantum algorithm</b>.</li>
+              </ol>
+            </div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Swapping the algorithm was the easy part. Here each one is a plug-in: four post-quantum options from two NIST standards, one click each. The cost is bytes and a little CPU: 3.2 KB for an ML-DSA-65 signature, where RSA-2048 needs 256 bytes.”</p></blockquote>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Deck, slide 06.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“For a real bank the work is finding every key and everyone who checks it. List them, publish old and new side by side, retire the old one once nobody uses it.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-9" data-start="365" data-end="405" data-short="Close" data-kind="slide">
+        <div class="cue-time"><span class="tc">6:05</span><span class="dur">40 s</span><span class="cue-kind">Slides</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">09</span><span class="cue-title">Be ready to change again</span></h3>
+            <ul class="chips"><li class="chip slide">Slide 07</li></ul>
+            <span class="slide-title">Be ready to change again.</span>
+          </div>
+          <div class="beat">
+            <div class="do"><span class="lab">Do</span><p>Slide 07. Stop talking on the last line and wait.</p></div>
+            <blockquote class="say"><span class="lab">Say</span><p>“Nobody knows which algorithm falls next, not even the one we just moved to. The next break may come from a new idea rather than a quantum computer. So what we built is crypto-agility: rotate the algorithm the way you rotate a key. <strong>Change the signature, not the payment.</strong> Thank you.”</p></blockquote>
+          </div>
+        </div>
+      </article>
+
+      <article class="cue" id="cue-10" data-start="405" data-end="420" data-short="Spare" data-kind="spare">
+        <div class="cue-time"><span class="tc">6:45</span><span class="dur">15 s</span><span class="cue-kind">Spare</span></div>
+        <div class="cue-main">
+          <div class="cue-head">
+            <h3><span class="cue-n">10</span><span class="cue-title">Spare time</span></h3>
+          </div>
+          <p class="watch">Buffer for a slow click or a laugh. If you reach it with time left, take the first question.</p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section id="setup" aria-labelledby="setup-title">
+    <div class="section-head">
+      <h2 id="setup-title">Before you go on</h2>
+      <p>Everything runs on localhost with the mock bank, so the demo needs no Wi-Fi and no sandbox. Ticks are kept in this browser only.</p>
+    </div>
+    <ul class="checklist" id="checklist">
+      <li><label for="setup-1"><input type="checkbox" id="setup-1"><span>Repo root: <code>npm run dev:mock</code>. Backend on :4000, website on <code>http://localhost:5173</code>.</span></label></li>
+      <li><label for="setup-2"><input type="checkbox" id="setup-2"><span><code>storefront-demo-v2/storefront-demo</code>: <code>npm run presentation</code>. Deck on <code>http://localhost:3400</code>; right arrow or space for the next slide.</span></label></li>
+      <li><label for="setup-3"><input type="checkbox" id="setup-3"><span>One browser window, four tabs in this order: deck, <code>#/shop</code>, <code>#/merchant</code>, <code>#/bank</code>. Ctrl+1 to Ctrl+4 jumps between them.</span></label></li>
+      <li><label for="setup-4"><input type="checkbox" id="setup-4"><span>Bank tab: <span class="ui">Reset demo</span>. Migration mode is on <b>Classical</b> and the status reads <span class="ui">Now signing with RS256</span>.</span></label></li>
+      <li><label for="setup-5"><input type="checkbox" id="setup-5"><span>Bank tab: <span class="ui">Run live benchmark</span> once, so the registry shows numbers even if you skip it on stage.</span></label></li>
+      <li><label for="setup-6"><input type="checkbox" id="setup-6"><span>Zoom the three website tabs to 125%, so the RS256 and ML-DSA badges read from the back row.</span></label></li>
+      <li><label for="setup-7"><input type="checkbox" id="setup-7"><span>Rehearse once end to end with the clock above, then <span class="ui">Reset demo</span> again.</span></label></li>
+    </ul>
+    <div class="row-actions"><button type="button" class="btn" id="clear-checks">Clear ticks</button></div>
+  </section>
+
+  <section id="deck-fixes" aria-labelledby="fixes-title">
+    <div class="section-head">
+      <h2 id="fixes-title">Fix in the deck</h2>
+      <p>The deck tells the story with an older demo’s names. The website is what the judges will see, so the slides should match it. All of these are text edits in <code>presentation/public/index.html</code>.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Slide</th><th scope="col">The deck says</th><th scope="col">The website shows</th><th scope="col">Change it to</th></tr></thead>
+        <tbody>
+          <tr><td>01</td><td>You pay €1,299 · Acme Store ships the watch · ETRI Bank moves the money</td><td>brainrot.store, Dystopia Bank, a €49.90 Sahur figure</td><td>You pay €49.90 · brainrot.store ships the Sahur · Dystopia Bank moves the money</td></tr>
+          <tr><td>05</td><td>New position “ES256 only”; <code>tokens.verify = [RS256, ES256]</code>; “ES256 is this demo’s target”</td><td>The bank switches to <span class="alg good">ML-DSA-65</span></td><td>ML-DSA-65. ES256 is ECDSA, which Shor’s algorithm breaks too; a judge who knows that will stop you there.</td></tr>
+          <tr><td>06</td><td>JWKS dual <code>{ RSA RS256 } + { EC ES256 }</code>, after <code>{ EC ES256 }</code></td><td>Hybrid publishes RS256 and ML-DSA-65 keys (<code>kty: AKP</code>)</td><td>dual <code>{ RSA RS256 } + { AKP ML-DSA-65 }</code>, after <code>{ AKP ML-DSA-65 }</code></td></tr>
+          <tr><td>01 03 05</td><td>Buttons: Run the payment, Factor &amp; forge, Send forged signature, Test the old RS256 signature</td><td>The same story, run on the website</td><td>Don’t click them on stage. They call the older demo on ports 3300 and 3200, which you won’t be running.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="questions" aria-labelledby="qa-title">
+    <div class="section-head">
+      <h2 id="qa-title">Jury questions</h2>
+      <p>Short answers, each one backed by something on screen or in the code.</p>
+    </div>
+    <dl class="qa">
+      <div><dt>An 80-bit key isn’t real RSA.</dt><dd>Right, it’s shrunk on purpose so it factors live. The attack is the same three steps against RSA-2048; only the factoring engine changes. Our Pollard’s rho stands in for Shor’s algorithm on a quantum computer.</dd></div>
+      <div><dt>Is the post-quantum signing real?</dt><dd>Yes. ML-DSA (NIST FIPS 204) and SLH-DSA (FIPS 205) with real keys and full-size signatures, from the <code>@noble/post-quantum</code> library. Only RSA is toy-sized.</dd></div>
+      <div><dt>Why doesn’t the shop just ask the bank every time?</dt><dd>It can: that’s the <span class="ui">Reconcile</span> button. But that needs access to the bank’s ledger and happens after the fact. The signed receipt is what lets a shop ship in real time, so it has to be unforgeable.</dd></div>
+      <div><dt>Receipts expire after five minutes. Why keep RSA at all?</dt><dd>Shops keep receipts for refunds, disputes and audits. The bank’s post-quantum-signed list keeps genuine pre-switch receipts provable after RSA stops counting for new ones. That’s the re-check you saw.</dd></div>
+      <div><dt>Why stop at hybrid?</dt><dd>The backend also has a post-quantum-only mode that drops RSA from the published keys. We keep it off stage because it also rejects genuine old receipts. It’s the end state once those are no longer needed.</dd></div>
+      <div><dt>What does post-quantum cost?</dt><dd>Bytes and some CPU, measured live in the registry. ML-DSA-65: 3,309-byte signature and 1,952-byte public key, against 256 bytes for an RSA-2048 signature. SLH-DSA-128f relies only on hash functions and costs 17,088 bytes per signature.</dd></div>
+      <div><dt>Harvest now, forge later?</dt><dd>The attacker console keeps the RSA key it harvests. Even after the bank stops publishing RSA, that key can still forge, so the shop has to stop trusting RSA for new receipts. The bank stopping on its side isn’t enough.</dd></div>
+      <div><dt>What stops replays or edited amounts?</dt><dd>The shop checks issuer and audience, expiry, status, that the order exists, that the amount matches, that the order isn’t already paid, and that the receipt id hasn’t been seen before.</dd></div>
+      <div><dt>Is the bank real?</dt><dd>Payments go through the Open Bank Project API: the OBP sandbox, or a local mock with the same flow (a one-time code from €100, sandbox code 123, three attempts), so the demo survives a sandbox outage. Say which one you’re running today.</dd></div>
+      <div><dt>What if ML-DSA breaks next?</dt><dd>Switch again. The post-quantum algorithm is a picker on the bank console: ML-DSA-44, -65, -87 or SLH-DSA. Each key rotates in one click with a new key id, and every change lands in the bank’s audit log.</dd></div>
+      <div><dt>Does this go beyond receipts?</dt><dd>Slide 05’s table: the same switch covers the TLS connection (X25519 + ML-KEM-768), stored keys, webhooks to the shop, payment confirmations and old peer banks.</dd></div>
+    </dl>
+  </section>
+
+  <section id="plan-b" aria-labelledby="planb-title">
+    <div class="section-head">
+      <h2 id="planb-title">If something breaks</h2>
+    </div>
+    <ul class="planb">
+      <li><span class="sym">The first attack (cue 05) says “Fraud blocked”.</span><span>The bank wasn’t on Classical. Bank, <span class="ui">Reset demo</span>, redo the €49.90 purchase (about 20 s), attack again.</span></li>
+      <li><span class="sym">Checkout asks for a code.</span><span>The item costs €100 or more. Type <code>123</code>. Stick to the €49.90 and €29.90 items to skip it.</span></li>
+      <li><span class="sym">The merchant screen doesn’t change.</span><span>It refreshes every 1.5 s. Wait a beat, or reload the tab.</span></li>
+      <li><span class="sym">A page shows an error, or nothing loads.</span><span>Restart <code>npm run dev:mock</code> at the repo root. Meanwhile, tell it from the deck: slides 01–03 carry the break, 04–07 the fix.</span></li>
+      <li><span class="sym">Cue 07 goes wrong halfway.</span><span>Skip the re-check. The blocked forgery and the ML-DSA-65 purchase are the two moments that matter.</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="foot wrap">Built from the live website (brainrot.store, the seller console and Dystopia Bank’s treasury console) and the HTML deck, checked against the code on 5 December 2026.</footer>
+
+<script>
+(function () {
+  var TOTAL = 420;
+  var STORE_KEY = 'pitch-run-sheet:setup';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var cues = Array.prototype.map.call(document.querySelectorAll('.cue'), function (el) {
+    return {
+      el: el,
+      start: Number(el.dataset.start),
+      end: Number(el.dataset.end),
+      short: el.dataset.short,
+      kind: el.dataset.kind,
+      title: el.querySelector('.cue-title').textContent
+    };
+  });
+
+  var fmt = function (s) {
+    var whole = Math.max(0, Math.floor(s));
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  };
+
+  var strip = document.getElementById('strip');
+  var ticks = document.getElementById('ticks');
+  var needle = document.getElementById('needle');
+  var elapsedEl = document.getElementById('elapsed');
+  var timerEl = document.getElementById('timer');
+  var nowName = document.getElementById('now-name');
+  var nextLine = document.getElementById('next-line');
+  var startBtn = document.getElementById('btn-start');
+  var follow = document.getElementById('follow');
+  var bar = document.getElementById('clockbar');
+
+  strip.style.gridTemplateColumns = cues.map(function (c) { return (c.end - c.start) + 'fr'; }).join(' ');
+  var segs = cues.map(function (c, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg kind-' + c.kind;
+    b.setAttribute('aria-label', 'Jump to ' + fmt(c.start) + ', cue ' + (i + 1) + ': ' + c.title);
+    b.title = fmt(c.start) + ' · ' + c.title;
+    b.innerHTML = '<span class="seg-n">' + (i + 1) + '</span><span class="seg-name"></span>';
+    b.querySelector('.seg-name').textContent = c.short;
+    b.addEventListener('click', function () { jump(i); });
+    strip.appendChild(b);
+    return b;
+  });
+  for (var m = 0; m <= 7; m++) {
+    var t = document.createElement('span');
+    t.textContent = m + ':00';
+    t.style.left = (m * 60 / TOTAL * 100) + '%';
+    ticks.appendChild(t);
+  }
+
+  var running = false;
+  var base = 0;
+  var t0 = 0;
+  var current = -1;
+
+  function elapsed() { return running ? base + (performance.now() - t0) / 1000 : base; }
+
+  function indexAt(s) {
+    var idx = 0;
+    for (var i = 0; i < cues.length; i++) if (cues[i].start <= s) idx = i;
+    return idx;
+  }
+
+  function scrollToCue(i) {
+    cues[i].el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function setCurrent(i, scroll) {
+    if (i === current) return;
+    current = i;
+    cues.forEach(function (c, j) { c.el.classList.toggle('is-now', j === i); });
+    segs.forEach(function (s, j) { s.classList.toggle('is-now', j === i); });
+    nowName.textContent = cues[i].title;
+    var next = cues[i + 1];
+    nextLine.textContent = next ? 'Next at ' + fmt(next.start) + ' · ' + next.title : 'Time is up at 7:00';
+    if (scroll) scrollToCue(i);
+  }
+
+  function render() {
+    var e = elapsed();
+    elapsedEl.textContent = fmt(e);
+    timerEl.classList.toggle('over', e > TOTAL);
+    needle.style.left = (Math.min(e / TOTAL, 1) * 100) + '%';
+    setCurrent(indexAt(e), running && follow.checked);
+  }
+
+  function loop() {
+    render();
+    if (running) requestAnimationFrame(loop);
+  }
+
+  function start() { t0 = performance.now(); running = true; startBtn.textContent = 'Pause'; loop(); }
+  function pause() { base = elapsed(); running = false; startBtn.textContent = 'Resume'; render(); }
+  function toggle() { if (running) pause(); else start(); }
+
+  function jump(i) {
+    base = cues[i].start;
+    if (running) t0 = performance.now();
+    else startBtn.textContent = base > 0 ? 'Resume' : 'Start rehearsal';
+    current = -1;
+    setCurrent(i, false);
+    scrollToCue(i);
+    render();
+  }
+
+  startBtn.addEventListener('click', toggle);
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    running = false;
+    base = 0;
+    startBtn.textContent = 'Start rehearsal';
+    current = -1;
+    render();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.code !== 'Space') return;
+    if (ev.target.closest && ev.target.closest('button, input, a, textarea, select, label')) return;
+    ev.preventDefault();
+    toggle();
+  });
+
+  function syncBar() { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
+  syncBar();
+  window.addEventListener('resize', syncBar);
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('#checklist input[type="checkbox"]'));
+  function loadChecks() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      boxes.forEach(function (b) { b.checked = Boolean(saved[b.id]); });
+    } catch (err) { /* storage unavailable: start unticked */ }
+  }
+  function saveChecks() {
+    try {
+      var state = {};
+      boxes.forEach(function (b) { state[b.id] = b.checked; });
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (err) { /* storage unavailable: ticks last for this visit only */ }
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', saveChecks); });
+  document.getElementById('clear-checks').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; });
+    saveChecks();
+  });
+  loadChecks();
+
+  render();
+})();
+</script>
+</body>
+</html>

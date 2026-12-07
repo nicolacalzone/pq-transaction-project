@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Copy editor — Storefront</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="/editor.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-title">
+      <strong>Copy editor</strong>
+      <span id="slide-label">loading…</span>
+    </div>
+    <div class="bar-actions">
+      <span id="status"></span>
+      <button id="prev" type="button">Prev</button>
+      <button id="next" type="button">Next</button>
+      <button id="save" type="button">Save deck</button>
+    </div>
+  </header>
+  <main>
+    <div class="frame">
+      <iframe id="deck" src="/?embed=1" title="Deck preview"></iframe>
+    </div>
+    <section class="fields" id="fields"></section>
+  </main>
+  <script type="module" src="/editor.js"></script>
+</body>
+</html>

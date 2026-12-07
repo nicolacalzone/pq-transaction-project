@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSA, built and broken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: a technical explainer for a hackathon team, calm and exact
+   IDEA a cryptographer's lab worksheet: ruled tables, real numbers, a red pen for secrets
+   PICTURE the live toy RSA lab: Alice's key, Bob's message, Eve factoring n, all with real numbers
+   COLOUR stone ground, black ink, white panels, brick red only for secret values and the attacker
+   TYPE Schibsted Grotesk for words, IBM Plex Mono for numbers
+   LAYOUT laptop: three lab panels in a row under the title; phone: stacked key, message, attack */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eee9e2);--mut:light-dark(#5d5850,#a59d93);--pan:light-dark(#fff,#221e1b);--rule:light-dark(#d3cec6,#3a342f);--red:light-dark(#c8371e,#ec5a3e);--redbg:light-dark(#fbe9e5,#3a1d17);--ok:light-dark(#1d6b3a,#62c08a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.015em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:0 0 10px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;color:var(--mut);max-width:70ch}
+.n,code,.log{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink) 7%,transparent);padding:1px 5px;border-radius:3px}
+.scroll{overflow-x:auto}
+nav{display:flex;gap:4px 18px;flex-wrap:wrap;padding-block:12px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:18px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:6px 0}
+nav a:hover{color:var(--red)}
+.labgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.pan{background:var(--pan);border:1px solid var(--rule);border-radius:6px;padding:18px}
+.eve{border-color:var(--red)}
+.eve h3{color:var(--red)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;margin:12px 0 0}
+.kv dt,.kv dd{padding:7px 0;border-top:1px solid var(--rule);margin:0}
+.kv dt{font-size:14px;color:var(--mut);white-space:nowrap}
+.kv dd{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere;text-align:right}
+.sec{color:var(--red)}
+.tag{display:inline-block;font:600 12px/1 "Schibsted Grotesk",sans-serif;padding:3px 6px;border-radius:3px;margin-left:6px;vertical-align:1px}
+.tag.s{background:var(--redbg);color:var(--red)}
+.tag.p{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mut)}
+label{display:block;font-weight:600;font-size:15px;margin:4px 0 6px}
+input[type=text],input[type=number]{font:16px "IBM Plex Mono",monospace;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+button{font:600 15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 16px;border-radius:5px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:hover{opacity:.88}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.eve button{background:var(--red);border-color:var(--red);color:#fff}
+.eve button.alt{background:transparent;color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>div{flex:1 1 160px}
+.flow{margin-top:12px}
+.step{border-top:1px solid var(--rule);padding:9px 0}
+.step .f{font-size:14px;color:var(--mut)}
+.step .v{font-family:"IBM Plex Mono",monospace;font-size:15px;overflow-wrap:anywhere}
+.big{font-size:22px!important;font-weight:500}
+.okc{color:var(--ok);font-weight:600}
+.err{color:var(--red);font-weight:600}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+table{border-collapse:collapse;width:100%;background:var(--pan);font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink)}
+td.n{white-space:normal;overflow-wrap:anywhere}
+.tbl{border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px);align-items:start}
+.rec{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--rule);font-size:15px}
+.rec .bar{height:22px;background:var(--ink);border-radius:2px}
+.rec .bar.no{background:repeating-linear-gradient(135deg,var(--red) 0 6px,transparent 6px 11px);border:1px solid var(--red)}
+.rec .y{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:14px;white-space:nowrap}
+.rec small{display:block;color:var(--mut);font-size:13px}
+.log{background:var(--pan);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;min-height:220px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.log b{color:var(--red);font-weight:500}
+.log i{color:var(--ok);font-style:normal}
+.benchbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px;margin:14px 0}
+.benchbtns button{text-align:left;background:var(--pan);color:var(--ink);border-color:var(--rule);padding:10px 14px;line-height:1.3}
+.benchbtns button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.benchbtns small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.strip span{font:13px "IBM Plex Mono",monospace;padding:6px 7px;border:1px solid var(--rule);border-radius:3px;background:var(--pan)}
+.strip span.one{border-color:var(--red);color:var(--red);font-weight:500}
+ol.steps{padding-left:1.3em;margin:0 0 12px;max-width:68ch}
+ol.steps li{margin-bottom:8px}
+.alt-band{background:var(--pan);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.alt-band table,.alt-band .log{background:var(--bg)}
+footer{font-size:14px;color:var(--mut)}
+@media(min-width:900px){nav{position:sticky;top:0;background:var(--bg);z-index:5}}
+@media(max-width:900px){.labgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.eve{grid-column:1/-1}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.labgrid{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 6px}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut);font-weight:600}.rec{grid-template-columns:6em minmax(0,1fr) 3.6em}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:fl .6s ease-out}@keyframes fl{from{background:var(--redbg)}to{background:transparent}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:0">
+<div class="wrap">
+<h1>How RSA works, and how it breaks</h1>
+<p class="lede">RSA hides a secret in one fact: multiplying two primes is instant, splitting their product back apart is not. Below is a working toy version with small primes. Make a key, send a message, then play the attacker and factor <i>n</i> to read it.</p>
+<nav class="scroll" aria-label="Sections">
+<a href="#lab">Lab</a><a href="#maths">The maths</a><a href="#hard">Why it is hard</a><a href="#attacks">Attacks</a><a href="#bench">Weak-key bench</a><a href="#oracle">Padding oracles</a><a href="#side">Side channels</a><a href="#quantum">Quantum</a><a href="#use">What to use</a>
+</nav>
+</div>
+</header>
+
+<section class="band" id="lab" style="padding-top:8px">
+<div class="wrap">
+<div class="labgrid">
+  <div class="pan">
+    <h3>1. Alice makes a key pair</h3>
+    <label for="bits">Prime size: <span id="bitsOut">20</span> bits each</label>
+    <input type="range" id="bits" min="8" max="32" value="20">
+    <div class="btns"><button id="gen">New key</button></div>
+    <dl class="kv" id="keyDl"></dl>
+  </div>
+  <div class="pan">
+    <h3>2. Bob encrypts, Alice decrypts and signs</h3>
+    <label for="m">Message m, a number smaller than n</label>
+    <input type="text" id="m" inputmode="numeric" value="4821" autocomplete="off">
+    <div class="flow" id="flow"></div>
+  </div>
+  <div class="pan eve">
+    <h3>3. Eve sees only n, e and c</h3>
+    <p class="note" style="margin-top:0">She factors n, rebuilds φ(n) and d, and decrypts. Try both methods, then drag the prime size up.</p>
+    <div class="btns"><button id="td">Trial division</button><button id="rho" class="alt">Pollard rho</button></div>
+    <div id="eveOut"></div>
+  </div>
+</div>
+<p class="note">Toy keys only: real RSA uses primes of 1,024 bits or more, and a padding scheme on top. Randomness comes from your browser's crypto API; nothing leaves this page.</p>
+</div>
+</section>
+
+<section class="band alt-band" id="maths">
+<div class="wrap cols">
+<div>
+<h2>The maths fits in six lines</h2>
+<ol class="steps">
+<li>Pick two large random primes <i>p</i> and <i>q</i>, and keep them secret.</li>
+<li>Publish their product <i>n = p·q</i>, the modulus.</li>
+<li>Compute <i>φ(n) = (p−1)(q−1)</i>, the count of numbers below <i>n</i> that share no factor with it. Only someone who knows <i>p</i> and <i>q</i> can do this.</li>
+<li>Choose a public exponent <i>e</i> with no common factor with φ(n). Almost everyone uses 65,537.</li>
+<li>Find the private exponent <i>d</i> with <i>e·d ≡ 1 (mod φ(n))</i>, using the extended Euclidean algorithm.</li>
+<li>Encrypt with <i>c = m<sup>e</sup> mod n</i>. Decrypt with <i>m = c<sup>d</sup> mod n</i>.</li>
+</ol>
+<p><b>Why decryption undoes encryption.</b> Euler's theorem says <i>m<sup>φ(n)</sup> ≡ 1 (mod n)</i>. Since <i>e·d = 1 + k·φ(n)</i>, we get <i>c<sup>d</sup> = m<sup>ed</sup> = m · (m<sup>φ(n)</sup>)<sup>k</sup> ≡ m</i>. (It also holds for the rare <i>m</i> that shares a factor with <i>n</i>, by the Chinese remainder theorem.) Many libraries use λ(n) = lcm(p−1, q−1) instead of φ(n), which gives a smaller but equivalent <i>d</i>.</p>
+<p><b>Signatures run it backwards.</b> Alice computes <i>s = m<sup>d</sup> mod n</i> with her private key. Anyone checks <i>s<sup>e</sup> mod n = m</i> with her public key. In practice <i>m</i> is a padded hash of the document, never the document itself.</p>
+<p><b>Speed trick.</b> Real implementations decrypt with the Chinese remainder theorem: work mod <i>p</i> and mod <i>q</i> separately, then recombine. It is about four times faster, and it is also the source of the fault attack below.</p>
+</div>
+<div>
+<h3>Your key, step by step</h3>
+<div class="tbl scroll"><table class="stack" id="mathTbl"><thead><tr><th>Step</th><th>Formula</th><th>Value from the lab</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Values update whenever you make a new key or change the message.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="hard">
+<div class="wrap cols">
+<div>
+<h2>Breaking RSA head-on means factoring n</h2>
+<p>If Eve can split <i>n</i> into <i>p</i> and <i>q</i>, she computes φ(n), then <i>d</i>, exactly as Alice did. Nobody has proved that factoring is the only way in (that is the "RSA problem"), but after 45 years it is the only general one known.</p>
+<p>The best classical method, the general number field sieve, runs in sub-exponential time, about <code>exp(1.923·(ln n)^(1/3)·(ln ln n)^(2/3))</code>. Every extra bit costs less than doubling, but the curve still climbs out of reach. RSA-2048 is rated at roughly 112 bits of security, RSA-3072 at 128.</p>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>Method</th><th>Work, roughly</th><th>Practical reach</th></tr></thead><tbody>
+<tr><td>Trial division</td><td>√n divisions</td><td>Factors up to about 40 bits</td></tr>
+<tr><td>Pollard rho</td><td>n<sup>1/4</sup> steps (√p)</td><td>Factors up to about 60–80 bits</td></tr>
+<tr><td>Pollard p−1</td><td>Fast only if p−1 has small factors</td><td>Defeated by random large primes</td></tr>
+<tr><td>Elliptic curve method</td><td>Depends on the smallest factor</td><td>Record factor about 83 digits</td></tr>
+<tr><td>Quadratic sieve</td><td>exp(√(ln n · ln ln n))</td><td>Best up to about 100 digits</td></tr>
+<tr><td>Number field sieve</td><td>exp(1.92·(ln n)<sup>1/3</sup>(ln ln n)<sup>2/3</sup>)</td><td>Records up to 829 bits</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Public factoring records against today's key size</h3>
+<div id="recs"></div>
+<p class="note">Bars to scale by modulus size. Core-years are the published compute totals. Sources: RSA Factoring Challenge announcements, Boudot et al. 2020.</p>
+</div>
+</div>
+</section>
+
+<section class="band alt-band" id="attacks">
+<div class="wrap">
+<h2>Most real breaks skip factoring entirely</h2>
+<p>Properly generated 2048-bit keys have never been factored. Real-world RSA failures come from weak key generation, missing padding, leaky implementations and, in future, quantum computers.</p>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>Attack</th><th>What it exploits</th><th>Result</th><th>Defence</th></tr></thead><tbody>
+<tr><td><b>Fermat factoring</b></td><td>p and q too close together, so n ≈ a² − b² with small b</td><td>Factors n in a few steps</td><td>Independent random primes; FIPS 186 requires |p − q| to be large</td></tr>
+<tr><td><b>Shared primes (batch GCD)</b></td><td>Two keys built with one common prime, usually from low-entropy devices</td><td>gcd(n₁, n₂) = p factors both; Heninger et al. 2012 broke about 0.5% of TLS hosts this way</td><td>Good entropy at key generation, especially on first boot</td></tr>
+<tr><td><b>Small e, no padding</b></td><td>e = 3 and m³ &lt; n, so no modular reduction happens</td><td>Integer cube root of c gives m</td><td>OAEP padding makes m nearly as large as n and random</td></tr>
+<tr><td><b>Håstad broadcast / Coppersmith</b></td><td>Same m sent to e recipients, or m partly known, with small e</td><td>CRT then e-th root; lattice methods find small unknown parts</td><td>Randomised padding (OAEP)</td></tr>
+<tr><td><b>Wiener's attack</b></td><td>Private exponent too small: d &lt; n<sup>1/4</sup>/3</td><td>Continued fractions of e/n reveal d</td><td>Use e = 65537 and the d that follows; never pick a small d for speed</td></tr>
+<tr><td><b>Common modulus</b></td><td>Same n used with two exponents for one message</td><td>Bézout: m = c₁ᵃ·c₂ᵇ, no key needed</td><td>Never share a modulus between users or roles</td></tr>
+<tr><td><b>Bleichenbacher padding oracle</b></td><td>Server reveals whether a ciphertext decrypts to valid PKCS#1 v1.5 padding</td><td>Decrypts any ciphertext, or forges signatures, with many queries</td><td>OAEP; uniform error handling; TLS 1.3 dropped RSA key exchange</td></tr>
+<tr><td><b>Timing, power, cache</b></td><td>Running time or power depends on bits of d</td><td>Key recovered from measurements</td><td>Constant-time code, RSA blinding</td></tr>
+<tr><td><b>CRT fault</b></td><td>One computing error during CRT signing</td><td>gcd(s′ᵉ − m, n) = q from one bad signature</td><td>Verify every signature before releasing it</td></tr>
+<tr><td><b>Shor's algorithm</b></td><td>A large fault-tolerant quantum computer finds periods fast</td><td>Factors n in polynomial time</td><td>Move to post-quantum schemes (ML-KEM, ML-DSA)</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="bench">
+<div class="wrap cols">
+<div>
+<h2>Weak-key bench: break 1,024-bit keys in milliseconds</h2>
+<p>Each button builds a real 1,024-bit RSA key with one deliberate flaw, then runs the matching attack in your browser. Generic factoring of these keys would take thousands of core-years; the flaw makes it instant.</p>
+<div class="benchbtns" id="bb"></div>
+<p class="note">Key generation can take a second. Messages are encoded as bytes and encrypted textbook-style, without padding, which is itself the weakness in two of the cases.</p>
+</div>
+<div>
+<div class="log" id="blog" aria-live="polite">Pick an attack.</div>
+</div>
+</div>
+</section>
+
+<section class="band alt-band" id="oracle">
+<div class="wrap cols">
+<div>
+<h2>Padding oracles turn one yes-or-no answer into decryption</h2>
+<p>Textbook RSA is malleable: multiply a ciphertext by <i>s<sup>e</sup></i> and the plaintext gets multiplied by <i>s</i>. Padding schemes such as PKCS#1 v1.5 were added so a decrypted value must start with the bytes <code>00 02</code>. Daniel Bleichenbacher showed in 1998 that this check becomes a weapon if the server leaks its result.</p>
+<ol class="steps">
+<li>Eve has a ciphertext <i>c</i> she wants to read.</li>
+<li>She sends <i>c′ = c · s<sup>e</sup> mod n</i> for chosen values of <i>s</i>.</li>
+<li>The server answers differently (an error code, a timing difference, a TLS alert) when <i>m·s</i> happens to start with <code>00 02</code>.</li>
+<li>Each "yes" tells her that <i>2B ≤ m·s mod n &lt; 3B</i>, which narrows the interval containing <i>m</i>.</li>
+<li>After enough answers, often tens of thousands to a few million, the interval shrinks to one number: <i>m</i>.</li>
+</ol>
+<p>The same flaw resurfaced as ROBOT in 2017, affecting major vendors 19 years later. The fix is OAEP for encryption, PSS for signatures, and identical behaviour for every failure.</p>
+</div>
+<div>
+<h2 id="side">Side channels read the key from the hardware</h2>
+<p>Square-and-multiply exponentiation does one extra multiplication for every 1-bit of <i>d</i>. If an attacker can time decryptions (Kocher 1996, and remotely over a network by Brumley and Boneh 2003), measure power draw, or watch cache lines, the bits of <i>d</i> show up in the trace.</p>
+<p>Defences: constant-time arithmetic, and <b>blinding</b>: decrypt <i>c·r<sup>e</sup></i> for a fresh random <i>r</i>, then divide the result by <i>r</i>, so the timing no longer correlates with <i>c</i>.</p>
+<p><b>Faults</b> are the active version. Boneh, DeMillo and Lipton showed in 1997 that if a CRT signature is wrong mod <i>p</i> but right mod <i>q</i>, then <i>gcd(s′<sup>e</sup> − m, n) = q</i>. One glitched signature reveals the key. Try it in the bench above.</p>
+<p><b>Bad key generation</b> is the quiet one: the 2008 Debian OpenSSL bug left only 32,768 possible keys, and ROCA (2017) let attackers factor keys made by Infineon chips in smart cards and ID cards because the primes had a hidden structure.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="quantum">
+<div class="wrap cols">
+<div>
+<h2>Shor's algorithm turns factoring into period finding</h2>
+<p>Pick a random <i>a</i>. The sequence <i>a¹, a², a³ … mod n</i> eventually repeats with some period <i>r</i>. If <i>r</i> is even and <i>a<sup>r/2</sup> ≢ −1</i>, then <i>gcd(a<sup>r/2</sup> ± 1, n)</i> are factors of <i>n</i>. The only hard part is finding <i>r</i>, which takes exponential time classically and polynomial time on a quantum computer using the quantum Fourier transform.</p>
+<p>Today's machines are far too small and noisy. In 2019 Gidney and Ekerå estimated RSA-2048 needs about 20 million noisy qubits for 8 hours; Gidney's 2025 revision lowered it to under a million qubits in under a week. Because recorded traffic can be decrypted later, NIST's transition plan deprecates RSA-2048 after 2030 and disallows it after 2035, in favour of ML-KEM (FIPS 203) and ML-DSA (FIPS 204).</p>
+</div>
+<div class="pan">
+<h3>Shor's reduction, with the period found classically</h3>
+<div class="row"><div><label for="sn">n to factor (up to 50,000,000)</label><input type="text" id="sn" inputmode="numeric" value="3233"></div><button id="srun">Find a period</button><button id="slab" class="alt">Use lab n</button></div>
+<div id="sstrip" class="strip"></div>
+<div class="log" id="slog" style="min-height:140px"></div>
+</div>
+</div>
+</section>
+
+<section class="band alt-band" id="use">
+<div class="wrap cols">
+<div>
+<h2>What this means for a payments demo today</h2>
+<p>Never implement RSA yourself, and never use it without padding. Use a vetted library and these choices:</p>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>Need</th><th>Use</th><th>Avoid</th></tr></thead><tbody>
+<tr><td>Sign a mandate or transaction</td><td>Ed25519, or RSA-PSS with 3072-bit keys</td><td>Textbook RSA, PKCS#1 v1.5 for new designs</td></tr>
+<tr><td>Encrypt a small secret</td><td>RSA-OAEP with SHA-256, or ECDH/HPKE</td><td>Raw m<sup>e</sup> mod n</td></tr>
+<tr><td>Transport</td><td>TLS 1.3 (forward secret, no RSA key exchange)</td><td>Custom handshakes</td></tr>
+<tr><td>Long-lived secrets</td><td>Hybrid post-quantum (X25519 + ML-KEM)</td><td>Assuming RSA-2048 is safe past 2030</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>In one paragraph</h3>
+<p>RSA is secure because recovering <i>d</i> from <i>(n, e)</i> seems to require factoring <i>n</i>, and factoring a product of two random 1,024-bit primes is beyond every classical computer. It breaks when that assumption is sidestepped: primes that are guessable, close or shared; exponents that are too small; padding that leaks; hardware that leaks; or, eventually, a quantum computer running Shor's algorithm.</p>
+<footer>Built for learning. The lab and bench use JavaScript BigInt and are not constant-time; do not use them to protect anything.</footer>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const B=BigInt;
+const fmt=x=>x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const blen=x=>x===0n?0:x.toString(2).length;
+const rnd=bits=>{const by=Math.ceil(bits/8),a=new Uint8Array(by);crypto.getRandomValues(a);let x=0n;for(const v of a)x=(x<<8n)|B(v);return x>>B(by*8-bits)};
+const mp=(b,e,m)=>{let r=1n;b%=m;if(b<0n)b+=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const gcd=(a,b)=>{if(a<0n)a=-a;if(b<0n)b=-b;while(b){[a,b]=[b,a%b]}return a};
+const egcd=(a,b)=>{let r0=a,r1=b,s0=1n,s1=0n,t0=0n,t1=1n;while(r1){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1];[t0,t1]=[t1,t0-q*t1]}return[r0,s0,t0]};
+const inv=(a,m)=>{const[g,x]=egcd(((a%m)+m)%m,m);return g===1n?((x%m)+m)%m:null};
+const SP=[];for(let i=3;i<2000;i+=2){let ok=true;for(const p of SP){if(p*p>i)break;if(i%p===0){ok=false;break}}if(ok)SP.push(i)}
+const SPB=SP.map(B);const BASES=[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n];
+const isPrime=n=>{if(n<2n)return false;if(n%2n===0n)return n===2n;for(const p of SPB){if(n===p)return true;if(n%p===0n)return false;if(p*p>n)return true}
+ let d=n-1n,s=0;while(!(d&1n)){d>>=1n;s++}
+ outer:for(const a of BASES){let x=mp(a,d,n);if(x===1n||x===n-1n)continue;for(let i=1;i<s;i++){x=x*x%n;if(x===n-1n)continue outer}return false}return true};
+const randPrime=bits=>{for(;;){const x=rnd(bits)|(3n<<B(bits-2))|1n;if(isPrime(x))return x}};
+const nextPrime=x=>{x|=1n;while(!isPrime(x))x+=2n;return x};
+const isqrt=n=>{if(n<2n)return n;let x=1n<<B((blen(n)>>1)+1);for(;;){const y=(x+n/x)>>1n;if(y>=x)return x;x=y}};
+const icbrt=n=>{if(n<2n)return n;let x=1n<<B(Math.ceil(blen(n)/3)+1);for(;;){const y=(2n*x+n/(x*x))/3n;if(y>=x)break;x=y}while(x*x*x>n)x--;while((x+1n)**3n<=n)x++;return x};
+const enc=s=>{let x=0n;for(const b of new TextEncoder().encode(s))x=(x<<8n)|B(b);return x};
+const dec=x=>{let h=x.toString(16);if(h.length%2)h="0"+h;const a=new Uint8Array(h.length/2);for(let i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return new TextDecoder().decode(a)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hx=x=>{const h=x.toString(16);return(h.length>34?h.slice(0,18)+"…"+h.slice(-8):h)+" ("+blen(x)+" bits)"};
+
+/* ---------- lab ---------- */
+let K=null,eve={};
+const pickE=phi=>{for(const e of [65537n,257n,17n,5n,3n])if(e<phi&&gcd(e,phi)===1n)return e;return 3n};
+const genKey=bits=>{let p,q,phi,e;do{p=randPrime(bits);q=randPrime(bits);phi=(p-1n)*(q-1n);e=pickE(phi)}while(p===q||gcd(e,phi)!==1n);return{p,q,n:p*q,phi,e,d:inv(e,phi)}};
+const msg=()=>{const t=$("m").value.replace(/[^0-9]/g,"");return t?B(t):null};
+const tag=s=>s?'<span class="tag s">secret</span>':'<span class="tag p">public</span>';
+const renderKey=()=>{
+ const r=[["p",K.p,1],["q",K.q,1],["n = p·q",K.n,0],["φ(n)",K.phi,1],["e",K.e,0],["d",K.d,1]];
+ $("keyDl").innerHTML=r.map(([k,v,s])=>`<dt>${k}${tag(s)}</dt><dd class="${s?"sec":""}">${fmt(v)}</dd>`).join("")+`<dt>n size</dt><dd>${blen(K.n)} bits</dd>`;
+};
+const renderFlow=()=>{
+ const m=msg();
+ if(m===null||m>=K.n){$("flow").innerHTML=`<p class="err" style="margin-top:12px">${m===null?"Type a whole number.":"m must be smaller than n ("+fmt(K.n)+"). Real systems encrypt a short symmetric key, not the document."}</p>`;K.c=null;renderMath();return}
+ const c=mp(m,K.e,K.n),back=mp(c,K.d,K.n),s=mp(m,K.d,K.n),ver=mp(s,K.e,K.n);K.c=c;K.m=m;K.s=s;
+ $("flow").innerHTML=`
+ <div class="step"><div class="f">Bob computes c = m<sup>e</sup> mod n, using the public key</div><div class="v big">${fmt(c)}</div></div>
+ <div class="step"><div class="f">Alice computes c<sup>d</sup> mod n, using the private key</div><div class="v">${fmt(back)} <span class="okc">${back===m?"matches m":"mismatch"}</span></div></div>
+ <div class="step"><div class="f">Alice signs: s = m<sup>d</sup> mod n</div><div class="v sec">${fmt(s)}</div></div>
+ <div class="step"><div class="f">Anyone verifies: s<sup>e</sup> mod n</div><div class="v">${fmt(ver)} <span class="okc">${ver===m?"valid signature":"invalid"}</span></div></div>`;
+ renderMath();
+};
+const renderMath=()=>{
+ const rows=[["Choose primes","p, q",fmt(K.p)+", "+fmt(K.q)],["Modulus","n = p·q",fmt(K.n)],["Totient","φ(n) = (p−1)(q−1)",fmt(K.phi)],["Public exponent","gcd(e, φ(n)) = 1",fmt(K.e)],["Private exponent","d = e⁻¹ mod φ(n)",fmt(K.d)],["Check","e·d mod φ(n)",fmt(K.e*K.d%K.phi)]];
+ if(K.c!==null&&K.c!==undefined)rows.push(["Encrypt","c = m^e mod n",fmt(K.c)],["Decrypt","m = c^d mod n",fmt(mp(K.c,K.d,K.n))]);
+ $("mathTbl").tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("");
+};
+const TDCAP=3000000;
+const trial=n=>{if(n%2n===0n)return{f:2n,it:1};const lim=isqrt(n);let it=0;for(let i=3n;i<=lim;i+=2n){it++;if(n%i===0n)return{f:i,it};if(it>=TDCAP)return{f:null,it}}return{f:null,it}};
+const rho=n=>{if(n%2n===0n)return{f:2n,it:1};let tot=0;for(let c=1n;c<50n;c++){let x=2n,y=2n,d=1n;while(d===1n){x=(x*x+c)%n;y=(y*y+c)%n;y=(y*y+c)%n;d=gcd(x-y,n);tot++;if(tot>4000000)return{f:null,it:tot}}if(d!==n)return{f:d,it:tot}}return{f:null,it:tot}};
+const attack=kind=>{
+ if(!K.c){$("eveOut").innerHTML='<p class="err">Fix the message first.</p>';return}
+ const t0=performance.now(),r=kind==="td"?trial(K.n):rho(K.n),ms=performance.now()-t0;
+ eve[kind]={...r,ms};
+ const rows=[["td","Trial division"],["rho","Pollard rho"]].filter(([k])=>eve[k]).map(([k,l])=>{const v=eve[k];return`<tr><td>${l}</td><td style="text-align:right">${fmt(v.it)}</td><td style="text-align:right;white-space:nowrap">${v.ms<1?"<1":Math.round(v.ms)} ms</td><td>${v.f?'<span class="okc">found</span>':'<span class="err">gave up</span>'}</td></tr>`}).join("");
+ let out=`<div class="tbl scroll" style="margin-top:6px"><table><thead><tr><th>Method</th><th style="text-align:right">Steps</th><th style="text-align:right">Time</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ if(r.f){const p=r.f,q=K.n/p,phi=(p-1n)*(q-1n),d=inv(K.e,phi),m=mp(K.c,d,K.n);
+  out+=`<dl class="kv"><dt>factor p</dt><dd class="sec">${fmt(p)}</dd><dt>q = n / p</dt><dd class="sec">${fmt(q)}</dd><dt>φ(n)</dt><dd class="sec">${fmt(phi)}</dd><dt>d = e⁻¹ mod φ</dt><dd class="sec">${fmt(d)}</dd><dt>c<sup>d</sup> mod n</dt><dd class="sec big">${fmt(m)}</dd></dl><p class="note"><span class="okc">${m===K.m?"Eve reads Bob's message.":"Mismatch"}</span> ${kind==="td"?"Trial division grows with √n: each extra bit per prime doubles its work.":"Rho grows with √p: each extra bit per prime multiplies its work by about 1.4. On a real key with 1,024-bit primes it would need around 2<sup>512</sup> steps."}</p>`;}
+ else out+=`<p class="note"><span class="err">Gave up after ${fmt(r.it)} steps.</span> ${kind==="td"?"Try Pollard rho, which needs only about √p steps.":"Lower the prime size."}</p>`;
+ $("eveOut").innerHTML=out;
+};
+const newKey=()=>{K=genKey(+$("bits").value);eve={};renderKey();renderFlow();$("eveOut").innerHTML='<p class="note">Pick a method to attack this key.</p>';$("keyDl").classList.remove("flash");void $("keyDl").offsetWidth;$("keyDl").classList.add("flash")};
+$("bits").addEventListener("input",()=>{$("bitsOut").textContent=$("bits").value});
+$("bits").addEventListener("change",newKey);
+$("gen").addEventListener("click",newKey);
+$("m").addEventListener("input",()=>{eve={};renderFlow();$("eveOut").innerHTML='<p class="note">Message changed. Attack again.</p>'});
+$("td").addEventListener("click",()=>attack("td"));
+$("rho").addEventListener("click",()=>attack("rho"));
+
+/* ---------- records ---------- */
+const REC=[["RSA-129",426,"1994","Quadratic sieve, 1,600 volunteer machines"],["RSA-155",512,"1999","Number field sieve, about 8,000 MIPS-years"],["RSA-768",768,"2009","About 2,000 core-years"],["RSA-240",795,"2019","About 1,000 core-years"],["RSA-250",829,"2020","About 2,700 core-years"],["RSA-2048",2048,"open","Not factored; today's standard key size"]];
+$("recs").innerHTML=REC.map(([n,b,y,h])=>`<div class="rec"><div><b>${n}</b><small>${b} bits</small></div><div><div class="bar${y==="open"?" no":""}" style="width:${b/2048*100}%"></div><small>${h}</small></div><div class="y">${y}</div></div>`).join("");
+
+/* ---------- bench ---------- */
+const L=[];const out=()=>{$("blog").innerHTML=L.join("\n")};
+const line=(k,v,cls)=>L.push(`${esc(k)}: ${cls?`<${cls}>`:""}${esc(v)}${cls?`</${cls}>`:""}`);
+const key2=(e)=>{let p,q,phi;do{p=randPrime(512);q=randPrime(512);phi=(p-1n)*(q-1n)}while(p===q||(e&&gcd(e,phi)!==1n));return{p,q,n:p*q,phi}};
+const ATT={
+ fermat:["Close primes","Fermat factoring",()=>{
+  const p=randPrime(512);const q=nextPrime(p+rnd(40));const n=p*q;
+  line("Flaw","q was chosen as the next prime after p + a 40-bit gap");line("n",hx(n));
+  let a=isqrt(n);if(a*a<n)a++;let it=0,b;for(;;){it++;const b2=a*a-n;b=isqrt(b2);if(b*b===b2)break;a++}
+  line("Fermat","start at a = ⌈√n⌉, look for a² − n = b²");line("Steps",String(it));
+  line("p = a − b",hx(a-b),"b");line("q = a + b",hx(a+b),"b");line("Check p·q = n",String((a-b)*(a+b)===n),"i")}],
+ gcd:["Shared prime","Batch GCD",()=>{
+  const p=randPrime(512),q1=randPrime(512),q2=randPrime(512),n1=p*q1,n2=p*q2;
+  line("Flaw","two devices booted with the same entropy and reused p");line("Key A n",hx(n1));line("Key B n",hx(n2));
+  const g=gcd(n1,n2);line("gcd(nA, nB)",hx(g),"b");line("Key A q = nA / g",hx(n1/g),"b");line("Key B q = nB / g",hx(n2/g),"b");line("Both keys factored",String(g===p),"i")}],
+ smalle:["Small e, no padding","Integer cube root",()=>{
+  const K3=key2(3n),m=enc("PIN 4821");const c=mp(m,3n,K3.n);
+  line("Flaw","e = 3 and the message is short, so m³ < n");line("n",hx(K3.n));line("c = m³ mod n",hx(c));
+  const r=icbrt(c);line("∛c",hx(r));line("Decoded",JSON.stringify(dec(r)),"b");line("No key needed",String(r**3n===c),"i")}],
+ wiener:["Small d","Wiener's attack",()=>{
+  const K1=key2();let d;do{d=rnd(250)|1n|(1n<<249n)}while(gcd(d,K1.phi)!==1n);const e=inv(d,K1.phi),n=K1.n;
+  line("Flaw","d chosen small (250 bits) to speed up decryption");line("e",hx(e));line("n",hx(n));
+  let a=e,b=n,h0=1n,h1=0n,k0=0n,k1=1n,tried=0,found=null;
+  while(b&&tried<2000){const qq=a/b;[a,b]=[b,a-qq*b];const h=qq*h0+h1,k=qq*k0+k1;h1=h0;h0=h;k1=k0;k0=k;tried++;
+   if(h===0n)continue;if((e*k-1n)%h!==0n)continue;const phi=(e*k-1n)/h,s=n-phi+1n,D=s*s-4n*n;if(D<0n)continue;const r=isqrt(D);if(r*r===D){found={d:k,p:(s+r)/2n};break}}
+  line("Convergents of e/n tried",String(tried));
+  if(found){line("Recovered d",hx(found.d),"b");line("Factor p",hx(found.p),"b");line("d matches",String(found.d===d),"i")}else line("Result","not found (retry)")}],
+ common:["Common modulus","Bézout trick",()=>{
+  const e1=65537n,e2=17n;const K2=(()=>{let k;do{k=key2(e1)}while(gcd(e2,k.phi)!==1n);return k})();const n=K2.n,m=enc("pay 4,900 EUR to supplier 118");
+  const c1=mp(m,e1,n),c2=mp(m,e2,n);line("Flaw","one n shared by two users, same message sent to both");line("n",hx(n));line("c1 (e = 65537)",hx(c1));line("c2 (e = 17)",hx(c2));
+  const[,a,b]=egcd(e1,e2);line("Bézout",`${a}·65537 + ${b}·17 = 1`);
+  const pw=(c,x)=>x<0n?mp(inv(c,n),-x,n):mp(c,x,n);const r=pw(c1,a)*pw(c2,b)%n;line("m = c1^a · c2^b mod n",JSON.stringify(dec(r)),"b");line("No private key used",String(r===m),"i")}],
+ fault:["Fault in CRT signing","Bellcore attack",()=>{
+  const e=65537n,K4=key2(e),{p,q,n,phi}=K4,d=inv(e,phi),m=enc("approve payment 77104");
+  const dp=d%(p-1n),dq=d%(q-1n),qi=inv(q,p);let sp=mp(m,dp,p);const sq=mp(m,dq,q);
+  const good=sq+q*(((qi*(sp-sq))%p+p)%p);sp^=1n<<5n;const bad=sq+q*(((qi*(sp-sq))%p+p)%p);
+  line("Flaw","one bit flipped in the mod-p half of a CRT signature");line("n",hx(n));line("Correct s verifies",String(mp(good,e,n)===m%n),"i");line("Faulty s′ verifies",String(mp(bad,e,n)===m%n));
+  const g=gcd(((mp(bad,e,n)-m)%n+n)%n,n);line("gcd(s′ᵉ − m, n)",hx(g),"b");line("Equals q",String(g===q),"i");line("Then p = n / q",hx(n/g),"b")}]
+};
+$("bb").innerHTML=Object.entries(ATT).map(([k,[t,s]])=>`<button data-k="${k}" aria-pressed="false">${t}<small>${s}</small></button>`).join("");
+const runB=k=>{for(const b of $("bb").children)b.setAttribute("aria-pressed",b.dataset.k===k);L.length=0;L.push("Generating 1,024-bit key…");out();
+ setTimeout(()=>{L.length=0;const t=performance.now();ATT[k][2]();L.push(`\nTotal time including key generation: ${Math.round(performance.now()-t)} ms`);out()},30)};
+$("bb").addEventListener("click",ev=>{const b=ev.target.closest("button");if(b)runB(b.dataset.k)});
+
+/* ---------- shor toy ---------- */
+const shor=()=>{
+ const S=[];let N=Number($("sn").value.replace(/[^0-9]/g,""));$("sstrip").innerHTML="";
+ const done=()=>{$("slog").innerHTML=S.join("\n")};
+ if(!N||N<6||N>5e7){S.push("Enter a number from 6 to 50,000,000.");return done()}
+ if(N%2===0){S.push(`n is even: 2 × ${N/2}`);return done()}
+ if(isPrime(B(N))){S.push(`${fmt(N)} is prime, nothing to factor.`);return done()}
+ const g=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};const mm=(a,b)=>Number(B(a)*B(b)%B(N));
+ for(let t=0;t<12;t++){
+  const a=2+Math.floor(Math.random()*(N-3));const g0=g(a,N);
+  if(g0>1){S.push(`a = ${fmt(a)} already shares a factor: gcd = ${fmt(g0)}. Lucky guess, ${fmt(N)} = ${fmt(g0)} × ${fmt(N/g0)}`);return done()}
+  let x=a,r=1;const seq=[a];while(x!==1){x=mm(x,a);r++;if(seq.length<24)seq.push(x);if(r>N)break}
+  S.push(`Try a = ${fmt(a)}: period r = ${fmt(r)}  (the step a quantum computer does fast)`);
+  if(r%2){S.push("  r is odd, pick another a");continue}
+  let h=1,b=a,e=r/2;while(e){if(e&1)h=mm(h,b);b=mm(b,b);e>>=1}
+  if(h===N-1){S.push("  a^(r/2) ≡ −1 mod n, pick another a");continue}
+  const f1=g(h-1,N),f2=g(h+1,N);
+  $("sstrip").innerHTML=seq.map(v=>`<span class="${v===1?"one":""}">${fmt(v)}</span>`).join("")+(r>24?"<span>…</span>":"");
+  S.push(`  a^(r/2) mod n = ${fmt(h)}`);S.push(`  gcd(${fmt(h)} − 1, n) = ${fmt(f1)}`);S.push(`  gcd(${fmt(h)} + 1, n) = ${fmt(f2)}`);S.push(`\n${fmt(N)} = ${fmt(f1)} × ${fmt(f2)}`);return done()}
+ S.push("No luck in 12 tries; run again.");done()};
+$("srun").addEventListener("click",shor);
+$("slab").addEventListener("click",()=>{if(K.n>50000000n){$("slog").textContent="Lab n is too big for this classical demo. Set the prime size to 12 bits or less and make a new key.";$("sstrip").innerHTML="";return}$("sn").value=K.n.toString();shor()});
+
+/* ---------- start ---------- */
+newKey();attack("td");attack("rho");shor();
+setTimeout(()=>runB("fermat"),200);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# Presentation — the seven-slide deck
+
+A light, fixed 16:9 deck, implemented in HTML with live data and canvas animation.
+
+| # | Slide | What runs |
+| --- | --- | --- |
+| 1 | A payment is an instruction | Real Stripe charge → OBP settlement |
+| 2 | The seal is math | Animated p × q → n → sign → verify |
+| 3 | Factor n, and the seal is yours | Live factor-and-forge, then send to Seal Lab |
+| 4 | Change the seal in flight | Four migration lanes, classical + PQC, zero dropped |
+| 5 | Attach the change with a flag | Classical → hybrid → enforced, live |
+| 6 | The algorithm is the easy part | Key lifecycle, JWKS rotation, deprecation |
+| 7 | The answer is agility | Closing |
+
+## Run
+
+```bash
+cd ~/repos/_triuzzi-labs/hack-the-transaction
+
+npm run stripe-mock    # :12111
+npm run sandbox        # :4010
+npm run storefront     # :3300
+npm run seal-lab       # :3200
+npm run presentation   # :3400
+open http://localhost:3400
+```
+
+The deck proxies to the storefront (`/api/store/*`) and Seal Lab (`/api/seal/*`),
+so those two must be up for the live parts.
+
+## Controls
+
+`←` / `→` or `Space` navigate. **Run the payment** charges the watch through
+Stripe and settles it in OBP. **Factor & forge** runs Pollard's rho in the
+browser, then **Send forged seal** posts the forged JWT to Seal Lab.
+
+On slide 5, the three states are a real backend flag: **Classical** accepts only
+RS256, **Hybrid** accepts RS256 and ES256, **Enforced** accepts only ES256.
+**Test the old RS256 seal** forges a fresh token and shows whether the policy
+accepts it. If Alice cannot cover a payment, the deck reseeds the bank first.
+
+## Files
+
+```
+presentation/
+  server.js              static server + proxy to storefront and Seal Lab
+  public/index.html      seven slides
+  public/styles.css      the light deck language
+  public/app.js          navigation + live actions
+  public/animations.js   the seven canvas scenes
+  public/bench.js        in-browser Pollard rho + seal forgery
+  QA.md                  the answers to have ready
+```
