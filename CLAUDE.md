@@ -20,8 +20,6 @@ docs/
   concept/mandato-concept-v1.md Product concept: flow, architecture, risk rules, demo script, open questions
   concept/obp-post-quantum-cyber-hackathon-ideas.md  Alternative idea pool: PQC, agentic AI, DORA concepts on OBP (not chosen)
   guides/obp-sandbox-guide.md   Step-by-step OBP sandbox setup: account, consumer key, Direct Login, payments
-  pitch/demo-script-7min.md     Timed 7-minute demo outline, criteria coverage, plan B checklist
-  pitch/jury-qa.md              Jury questions and answers on the slides and the code (traps, numbers)
 backend/                        Express + TS API (src/payments: PaymentsClient interface, obp.ts, mock.ts; src/authz: signed payment-authorization JWTs, JWKS, signing policy)
                                 src/seal: signing-algorithm registry (toy RS256, ML-DSA-44/65/87, SLH-DSA), JWS, keyring
                                 src/bank, src/merchant, src/shop: storefront demo services + routers, composed in src/storefront.ts
@@ -38,7 +36,7 @@ Where to read first:
 - **What to build and why:** `docs/concept/mandato-concept-v1.md`
 - **How we're judged:** `docs/brief/challenge-brief.md` §3
 - **Any OBP/payment code:** `docs/guides/obp-sandbox-guide.md`
-- **Anything demo-facing:** `docs/pitch/demo-script-7min.md`
+- **Anything demo-facing:** `demo/slides/README.md` (the pitch deck)
 
 ## Planned architecture (from the concept doc)
 

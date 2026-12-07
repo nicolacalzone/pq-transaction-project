@@ -26,7 +26,7 @@ Open http://localhost:3400. The slides and animations work on their own. The
 live parts proxy to the storefront (`/api/store/*`, `STORE_URL`, default :3300)
 and Seal Lab (`/api/seal/*`, `SEAL_URL`, default :3200) from the earlier
 prototype, which is not in this repo; without them the live buttons return an
-error. Spoken script: [docs/pitch/demo-script-7min.md](../../docs/pitch/demo-script-7min.md).
+error.
 
 ## Controls
 

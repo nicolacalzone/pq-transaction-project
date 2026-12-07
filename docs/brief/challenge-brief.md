@@ -48,7 +48,7 @@ Pick one question, combine several, or bring your own idea within the theme.
 ### 2.4 Final showcase
 - **15:45–16:00:** final submission and demo preparation.
 - **From 16:00:** live demos and jury Q&A.
-- Each demo is **at most 7 minutes** and must cover the problem, the solution, and how it handles trust, security or user control. See [demo-script-7min.md](../pitch/demo-script-7min.md).
+- Each demo is **at most 7 minutes** and must cover the problem, the solution, and how it handles trust, security or user control.
 - Detailed submission instructions, demo slots and final participation terms will be shared separately.
 
 ---
