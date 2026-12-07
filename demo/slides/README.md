@@ -2,7 +2,7 @@
 
 A light, fixed 16:9 deck, implemented in HTML with live data and canvas animation.
 
-A static copy of all ten slides is in [slides.pdf](slides.pdf) (screenshots of the deck, without the live parts).
+A static copy of all six slides is in [slides.pdf](slides.pdf) (screenshots of the deck, without the live parts).
 
 | # | Slide | What runs |
 | --- | --- | --- |

@@ -313,13 +313,13 @@ previousButton.addEventListener('click', () => show(current - 1));
 nextButton.addEventListener('click', () => show(current + 1));
 document.getElementById('pay').addEventListener('click', runPayment);
 document.getElementById('reset-store').addEventListener('click', resetStore);
-document.getElementById('replay-seal').addEventListener('click', playSeal);
-document.getElementById('forge').addEventListener('click', runForgery);
-document.getElementById('send-forged').addEventListener('click', sendForgery);
+document.getElementById('replay-seal')?.addEventListener('click', playSeal);
+document.getElementById('forge')?.addEventListener('click', runForgery);
+document.getElementById('send-forged')?.addEventListener('click', sendForgery);
 for (const button of document.querySelectorAll('[data-flag-mode]')) {
   button.addEventListener('click', () => setFlagMode(button.dataset.flagMode));
 }
-document.getElementById('test-seal').addEventListener('click', testOldSeal);
+document.getElementById('test-seal')?.addEventListener('click', testOldSeal);
 
 window.addEventListener('resize', fitStage);
 window.addEventListener('keydown', (event) => {

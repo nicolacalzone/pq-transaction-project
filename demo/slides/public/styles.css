@@ -529,6 +529,7 @@ footer {
 .split .notes { margin-top: 24px; }
 .split .seal-demo { margin-top: 22px; }
 .split .phases { margin-top: 0; }
+.split .phase { padding: 12px 0; }
 .split .punch { margin-top: 26px; }
 .split .invariant { margin-top: 22px; }
 .split .demo-row { margin-top: 20px; }

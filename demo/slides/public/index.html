@@ -15,7 +15,7 @@
         <h1>Online payments rely on <em>cryptography</em></h1>
         <p class="cover-project"></p>
       </div>
-      <footer><span>01 / 10</span></footer>
+      <footer><span>01 / 06</span></footer>
     </section>
 
     <section class="slide active" data-slide="1">
@@ -43,7 +43,7 @@
           </figcaption>
         </figure>
       </div>
-      <footer><span>02 / 10</span></footer>
+      <footer><span>02 / 06</span></footer>
     </section>
 
     <section class="slide" data-slide="2">
@@ -61,72 +61,10 @@
           <span id="pay-result" class="result"></span>
         </div>
       </div>
-      <footer><span>03 / 10</span></footer>
+      <footer><span>03 / 06</span></footer>
     </section>
 
-    <section class="slide arch-slide" data-slide="3">
-      <div class="content">
-        <h1>One payment, <em>three planes</em>.</h1>
-        <p class="lede">The browser talks to the store. The store talks to the bank. Only the two servers change.</p>
-        <figure class="arch-figure">
-          <img src="/media/architecture.png" alt="Architecture: brainrot.store merchant plane, Stripe test mode, and the SamBank bank plane with the signed receipt path">
-        </figure>
-      </div>
-      <footer><span>04 / 10</span></footer>
-    </section>
-
-    <section class="slide" data-slide="4">
-      <div class="content">
-        <h1>The bank signs every <em>confirmation</em>.</h1>
-        <p class="lede">Its secret key signs. Its public key lets anyone check.</p>
-        <div class="split">
-          <div class="copy">
-            <div class="equation"><span class="pub">n</span> = p × q</div>
-            <div class="notes">
-              <div class="note"><span class="label">Public</span><div class="value">n, one huge number</div></div>
-              <div class="note"><span class="label">Secret</span><div class="value">p and q, the two primes behind it</div></div>
-            </div>
-            <div class="seal-demo" id="seal-demo">
-              <span class="seal-token">pay €250</span>
-              <span class="seal-note">signed with the secret key</span>
-              <span class="seal-mark">checked with the public key</span>
-            </div>
-            <div class="demo-row">
-              <button id="replay-seal" class="action ghost">Replay</button>
-            </div>
-          </div>
-          <div class="visual" id="seal-visual"></div>
-        </div>
-      </div>
-      <footer><span>05 / 10</span></footer>
-    </section>
-
-    <section class="slide" data-slide="5">
-      <div class="content">
-        <h1>Split n, and you can <em>sign</em>.</h1>
-        <p class="lede">Find the two primes behind the public number. That’s the secret key.</p>
-        <div class="split">
-          <div class="copy">
-            <div class="steps vertical">
-              <div class="step"><span class="n">01</span><div><div class="t">Download the public key</div><div class="d">Anyone can.</div></div></div>
-              <div class="step"><span class="n">02</span><div><div class="t">Split n into p × q</div><div class="d">That rebuilds the secret key.</div></div></div>
-              <div class="step"><span class="n">03</span><div><div class="t">Sign anything</div><div class="d">“Payment succeeded”, for example.</div></div></div>
-            </div>
-            <p class="punch">The store ships. <b>The bank moves nothing.</b></p>
-            <p class="evidence">Toy 80-bit key, so it splits live. Same steps as RSA-2048, which nobody has publicly split.</p>
-            <div class="demo-row">
-              <button id="forge" class="action">Factor &amp; forge</button>
-              <button id="send-forged" class="action" disabled="">Send forged signature</button>
-              <span id="forge-result" class="result"></span>
-            </div>
-          </div>
-          <div class="visual" id="break-visual"></div>
-        </div>
-      </div>
-      <footer><span>06 / 10</span></footer>
-    </section>
-
-    <section class="slide" data-slide="6">
+    <section class="slide" data-slide="3">
       <div class="content">
         <h1>Swap it without <em>stopping payments</em>.</h1>
         <p class="lede">The rollout plan: four steps, each reversible.</p>
@@ -143,51 +81,10 @@
           <div class="visual" id="migration-visual"></div>
         </div>
       </div>
-      <footer><span>07 / 10</span></footer>
+      <footer><span>04 / 06</span></footer>
     </section>
 
-    <section class="slide flag-slide" data-slide="7">
-      <div class="content">
-        <h1 class="compact">One switch per system: <em>old, both, new</em>.</h1>
-        <p class="lede">No big-bang deploy. The bank adds the new signature, the merchant requires it, then the old key retires.</p>
-        <div class="flag-split">
-          <div class="copy">
-            <div class="phase-switch" role="group" aria-label="Migration phase">
-              <span class="switch-thumb" id="switch-thumb"></span>
-              <button class="switch-stop" data-flag-mode="rs256"><b>Old</b><span>RS256 only</span></button>
-              <button class="switch-stop" data-flag-mode="hybrid"><b>Hybrid</b><span>both required</span></button>
-              <button class="switch-stop" data-flag-mode="es256"><b>New</b><span>ES256 only</span></button>
-            </div>
-            <div class="flag-table">
-              <div class="flag-row head"><span>System</span><span>Flag</span><span>Accepts</span></div>
-              <div class="flag-row"><span class="flag-sys">Connection</span><span class="flag-code">tls.hybrid = on</span><span class="flag-accepts">X25519 + ML-KEM-768</span></div>
-              <div class="flag-row"><span class="flag-sys">Stored keys</span><span class="flag-code">vault.kek = dual</span><span class="flag-accepts">write ML-KEM, unwrap RSA</span></div>
-              <div class="flag-row"><span class="flag-sys">Store messages</span><span class="flag-code">webhooks.verify = both</span><span class="flag-accepts">ECDSA and ML-DSA, both</span></div>
-              <div class="flag-row"><span class="flag-sys">Payment confirmations</span><span class="flag-code">tokens.verify = both</span><span class="flag-accepts">bank signs RS256 + ML-DSA, merchant requires both</span></div>
-              <div class="flag-row"><span class="flag-sys">Old banks</span><span class="flag-code">legacy.gateway = on</span><span class="flag-accepts">RSA peers re-signed post-quantum</span></div>
-            </div>
-          </div>
-          <div class="flag-side">
-            <div class="visual" id="flag-visual"></div>
-            <pre class="flag-snippet">// bank: sign with both keys
-receipt = sign(rsaKey, claims)
-        + sign(pqKey, claims)
-
-// merchant: require both
-ok = verify(receipt.rsa, rsaKey)
-  &amp;&amp; verify(receipt.pq, pqKey)</pre>
-          </div>
-        </div>
-        <p class="flag-window"><b>Both, never either.</b> Hybrid holds only when both servers are updated: the bank must add the post-quantum signature, and the merchant must require it. Update one side and the guarantee is gone — a bank that still signs RSA alone gives the merchant nothing new to check, and a merchant that still accepts RSA alone ships on a broken key. A forged RSA receipt has no post-quantum half, so it fails.</p>
-        <div class="demo-row">
-          <button id="test-seal" class="action">Send a forged RS256 receipt</button>
-          <span id="flag-result" class="result"></span>
-        </div>
-      </div>
-      <footer><span>08 / 10</span></footer>
-    </section>
-
-    <section class="slide" data-slide="8">
+    <section class="slide" data-slide="4">
       <div class="content">
         <h1>The algorithm is the <em>easy part</em>.</h1>
         <p class="lede">Swapping the algorithm is one line of code. Finding every key is the work.</p>
@@ -208,10 +105,10 @@ ok = verify(receipt.rsa, rsaKey)
           <div class="visual" id="provider-visual"></div>
         </div>
       </div>
-      <footer><span>09 / 10</span></footer>
+      <footer><span>05 / 06</span></footer>
     </section>
 
-    <section class="slide" data-slide="9">
+    <section class="slide" data-slide="5">
       <div class="content">
         <h1>Be ready to <em>change again</em>.</h1>
         <div class="closing-split">
@@ -224,7 +121,7 @@ ok = verify(receipt.rsa, rsaKey)
           <div class="visual" id="closing-visual"></div>
         </div>
       </div>
-      <footer><span>10 / 10</span></footer>
+      <footer><span>06 / 06</span></footer>
     </section>
 
   </div>
