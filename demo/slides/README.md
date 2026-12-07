@@ -50,5 +50,4 @@ demo/slides/
   public/app.js          navigation + live actions
   public/animations.js   the seven canvas scenes
   public/bench.js        in-browser Pollard rho + seal forgery
-  QA.md                  the answers to have ready
 ```
